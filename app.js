@@ -120,7 +120,12 @@ const pick=()=>[null,...chain(ch)].map((c,i)=>{const L=kids(c);return L.length?`
 const grouped=row=>under(ch).map(c=>{const L=qsIn(c);return L.length?`${c===ch?(under(ch).length>1?'<h3>Not in a subcategory</h3>':''):`<h3>${esc(pathOf(c,ch))}</h3>`}<ul class="qs" style="margin:0">${L.map(row).join('')}</ul>`:''}).join('');
 const alone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const dl=()=>alone()?'':`<button class="go" data-a="install">Download the app</button>`;
-const howTo=()=>{const u=navigator.userAgent;return how?`<div class="sheet"><h2>Download the app</h2><p style="margin-top:8px">${/iPhone|iPad/.test(u)?'In Safari, tap the Share button, then Add to Home Screen.':/Android/.test(u)?'Open the menu of Chrome (the three dots), then tap Install app or Add to Home screen.':'In Chrome or Edge, open the menu (the three dots). Look for Install Evaluate; in Chrome it can be under Cast, save, and share. If you don’t see it, the app may already be installed.'}</p><div class="row" style="margin-top:12px"><button class="soft" data-a="howOff">Close</button></div></div>`:''};
+const UA=navigator.userAgent;
+const steps=()=>/iPhone|iPad/.test(UA)?'On this device, only Safari can do it: tap the Share button, then Add to Home Screen.':/Firefox/.test(UA)?'Firefox cannot install this app. Open this address in Chrome or Edge and press the button there.':/Android/.test(UA)?'Open the browser’s menu (the three dots), then tap Install app or Add to Home screen.':/Edg\//.test(UA)?'Open the menu (the three dots), then More tools, Apps, and Install this site as an app.':'Open the menu (the three dots), then Cast, save, and share, and Install page as app.';
+const howTo=()=>!how?'':`<div class="sheet"><h2>${how==='wait'?'Getting ready':how==='ready'?'Ready':'Download the app'}</h2><p style="margin-top:8px">${how==='wait'?'Your browser allows this only after you have spent 30 seconds in the app. The button appears here by itself, in <b id="secs">30</b> seconds at most.':how==='ready'?'Press the button, then confirm in the window that opens.':'Your browser did not open its install window. The app may already be installed: look for Evaluate among your apps. If it is not there, install it from the browser. '+steps()}</p><div class="row" style="margin-top:12px">${how==='ready'?'<button class="go" data-a="install">Install now</button>':''}<button class="soft" data-a="howOff">Close</button></div></div>`;
+const showHow=x=>{how=x;clearInterval(showHow.t);if(['home','sync'].includes(view)){render();scrollTo(0,0)}
+  if(x==='wait'){let n=30;showHow.t=setInterval(()=>{const e=$('#secs');if(e)e.textContent=Math.max(0,--n);if(n<=0)showHow('steps')},1000)}};
+
 function home(){
   const hero=`<header class="scene">${SCENE}<div class="txt band"><div class="in"><h1>Evaluate</h1><p>No choices to pick from. Write what you know, and see what is missing.</p>${dl()}</div></div></header>${how?`<div class="band"><div class="in" style="padding-top:24px">${howTo()}</div></div>`:''}`;
   if(!ch)return hero+`<div class="band"><div class="in head"><p>${ready?'No categories yet. Open Questions to make your first one.':late?'Your chapters cannot be reached yet. Reload the page.':'Opening your chapters…'}</p></div></div>`;
@@ -248,7 +253,7 @@ const labActions={
 
 
 /* ---------- actions ---------- */
-const go=v=>{view=v;res=null;qr='';how=false;catEdit=null;render();scrollTo(0,0)};
+const go=v=>{view=v;res=null;qr='';how=false;clearInterval(showHow.t);catEdit=null;render();scrollTo(0,0)};
 const warm=()=>{if(needsModel(active()))loadEngine().catch(()=>{})};
 const openQ=id=>{if(!id)return;cur=id;go('ask');warm()};
 const sure=(b,t)=>{if(b.classList.contains('arm'))return true;b.classList.add('arm');b.textContent=t;setTimeout(()=>{if(b.isConnected)render()},4000);return false};
@@ -270,7 +275,10 @@ const A={
   unlink:b=>{if(sure(b,'Tap again to stop')){BPA.disconnect();render()}},syncNow:()=>BPA.sync(),
   qrOn:()=>{qr='on';render();clearTimeout(A.t);A.t=setTimeout(()=>{if(qr){qr='';if(view==='sync')render()}},120000)},qrOff:()=>{qr='';render()},
   take:async()=>{const m=$('#linkmsg');m.textContent='Connecting.';try{await BPA.connect(offer.repo,offer.token);offer=null;go('home');toast('Connected. Your work is here.')}catch(e){m.textContent=typeof e==='string'?e:'That did not work. Try again.'}},leave:()=>{offer=null;go('home')},
-  install:async()=>{const e=window.installEvent;if(!e){how=!how;render();return scrollTo(0,0)}window.installEvent=null;e.prompt();await e.userChoice;render()},howOff:()=>{how=false;render()},
+  // one click, one install window: the browser's own event first, then its newer install command, then a short wait
+  install:async()=>{const e=window.installEvent;if(e){window.installEvent=null;e.prompt();const c=await e.userChoice;if(how)showHow(false);else render();if(c?.outcome==='accepted')toast('Installing Evaluate.');return}
+    if(navigator.install){try{await navigator.install();if(how)showHow(false);return toast('Evaluate is installed.')}catch(x){if(x.name==='AbortError')return;console.warn(x)}}
+    showHow('onbeforeinstallprompt'in window?'wait':'steps')},howOff:()=>showHow(false),
   undo:async()=>{if(!back)return;const L=back;back=null;for(const[c,id,d]of L)await put(c,id,d);$('#toast').hidden=true;render()},
   save:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([BPA.backup()],{type:'application/json'}));a.download='evaluate-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)},
   ...labActions,
@@ -301,7 +309,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
 document.addEventListener('input',e=>{if(e.target.id==='ans'&&view==='ask')LS.set('d-'+cur,e.target.value)});
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.r)return setPart(t);if(t.id==='mq'){lb.q=t.value;lb.map=null;return}if(t.id==='restore'&&t.files[0]){try{await BPA.restore(await t.files[0].text());toast('Restored.')}catch(x){toast(typeof x==='string'?x:'That did not work.')}t.value=''}if(t.id==='date'&&ch){await put('chapters',ch,{...D.chapters[ch],exam:t.value});t.blur();render()}if(t.dataset.l){await put('later',t.dataset.l,{...D.later[t.dataset.l],done:t.checked});render()}});
 BPA.onstatus=s=>{const e=$('#st');if(e)e.textContent=s;const n=$('#dot');if(n)n.textContent=s};
-window.onInstallReady=()=>{if(['home','sync'].includes(view)&&!typing())render()};addEventListener('appinstalled',()=>{how=false;render()});
+window.onInstallReady=()=>{if(how==='wait')showHow('ready')};addEventListener('appinstalled',()=>{window.installEvent=null;if(how)showHow(false);toast('Evaluate is installed. Look for it among your apps.')});
 // arriving from the QR code: read it, wipe it from the address, then ask
 const arrive=()=>{const p=BPA.readPass(location.hash);if(!location.hash.startsWith('#link='))return;history.replaceState(null,'',location.pathname);if(p){offer=p;edit=null;view='sync'}else toast('That code could not be read. Scan it again.');render()};
 addEventListener('hashchange',arrive);

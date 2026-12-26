@@ -26,6 +26,7 @@ To add the phone, open Sync on the laptop, show the QR code and scan it with the
 
 All GitHub Pages sites of one account share the same browser storage, so apps that use the same names can overwrite each other. This one:
 
+- has its own install identity (`id` in `manifest.webmanifest`). Two apps with the same `id` are one app to the browser, and opening one rewrites the other;
 - starts every storage name with `evaluate`;
 - only clears offline copies that carry its own name;
 - marks its data file with its own name, and refuses a file marked by another app;
