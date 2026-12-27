@@ -40,9 +40,10 @@ All GitHub Pages sites of one account share the same browser storage, so apps th
 | `app.js` | The screens: exam hall, questions, later list, sync |
 | `store.js` | Saves on the device and syncs with the private repository |
 | `engine.js` | Turns a sentence into 384 numbers that hold its meaning (the embedding) |
+| `glossary.js` | Your dictionary: finds synonyms, words that must not be mixed up, and writes extra phrases from them |
 | `grade.js` | Compares those numbers with each key point (cosine similarity) |
 | `lab.js` | The embedding workshop: builds the vectors, reads the formulas, runs the test |
-| `lab.json`, `lab.bin` | 58 marked answers, used to score an embedding |
+| `lab.json`, `lab.bin` | 87 marked answers, used to score an embedding |
 | `qrcode.js` | Draws the QR code |
 | `vocab.json`, `words.bin`, `layers.bin` | The language model, about 38 MB, fetched once per device |
 | `starter.json` | The kinematics questions |

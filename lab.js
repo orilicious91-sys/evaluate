@@ -41,12 +41,13 @@ async function vec(t,r){if(r.src!=='model')return finish(count(t,r.src),r);const
 const quick=(t,r)=>r.src!=='model'?finish(count(t,r.src),r):finish(shipped(t,(r.layer-1)*3+POOL[r.pool]),r);
 /* --- the test: answers already marked by hand --- */
 function setBench(j,buf){const n=j.texts.length*36;bench={...j,at:new Map(j.texts.map((t,i)=>[t,i])),S:new Float32Array(buf,0,n),V:new Int8Array(buf,n*4)}}
-function test(r,fit=true){if(!bench)throw'The test is not loaded.';compile(r.f);const V=new Map,get=i=>{if(!V.has(i))V.set(i,quick(bench.texts[i],r));return V.get(i)};
-  const all=[],T=bench.trials.map(t=>{const q=bench.pts[t.q],M=new Map;for(const u of t.u)for(const p of q)for(const y of[...p.ok,...p.no]){const x=raw(get(u.i),get(y),r.f);M.set(u.i*1e4+y,x);if(!t.new)all.push(x)}return{...t,pts:q,M}});
-  const run=(fresh,got,near)=>{const l=level({got,near}),o={n:0,ok:0,given:0,missed:0,half:0};for(const t of T){if(!!t.new!==fresh)continue;const U=t.u.map(u=>({text:'',g:u.g,whole:u.w,v:u.i}));
+function test(r,fit=true,words=true){if(!bench)throw'The test is not loaded.';compile(r.f);const V=new Map,get=i=>{if(!V.has(i))V.set(i,quick(bench.texts[i],r));return V.get(i)};
+  const all=[],T=bench.trials.map(t=>{const q=bench.pts[t.q],M=new Map;for(const u of t.u)for(const p of q)for(const y of[...p.ok,...p.no]){const x=raw(get(u.i),get(y),r.f);M.set(u.i*1e4+y,x);if(!t.new)all.push(x)}const tt=i=>words?Gloss.find(bench.texts[i]):undefined,P=words?q.map(p=>({...p,okT:p.ok.map(tt),noT:p.no.map(tt),T:tt(p.ok[0])})):q;return{...t,pts:P,M,T:t.u.map(u=>tt(u.i))}});
+  const run=(fresh,got,near)=>{const l=level({got,near}),o={n:0,ok:0,given:0,missed:0,half:0};for(const t of T){if(!!t.new!==fresh)continue;const U=t.u.map((u,i)=>({text:'',g:u.g,whole:u.w,v:u.i,T:t.T[i]}));
     score(U,t.pts,(a,b)=>l(t.M.get(a*1e4+b))).forEach((x,i)=>{const e=t.e[i];if(e===.5)return;o.n++;if(x.v===e)o.ok++;else if(x.v===.5)o.half++;else if(e)o.missed++;else o.given++})}return o};
-  let{got,near}=r;if(fit){all.sort((a,b)=>a-b);const at=q=>all[Math.min(all.length-1,Math.floor(q*all.length))],wide=(at(.9)-at(.1))||1e-6;let top=-1e9;
-    for(let q=.5;q<.995;q+=.0125)for(const w of[.08,.12,.16,.2,.26,.34]){const g=at(q),m=run(false,g,g-w*wide),s=m.ok-m.given*.75-m.missed*.25;if(s>top){top=s;got=g;near=g-w*wide}}}
+  let{got,near}=r;if(fit){all.sort((a,b)=>a-b);const at=q=>all[Math.min(all.length-1,Math.floor(q*all.length))],wide=(at(.9)-at(.1))||1e-6;const tried=[];
+    for(let q=.5;q<.995;q+=.0125)for(const w of[.08,.12,.16,.2,.26,.34]){const g=at(q),m=run(false,g,g-w*wide),s=m.ok-m.given*.75-m.missed*.25;tried.push([s,g,w*wide])}
+    const top=Math.max(...tried.map(x=>x[0])),good=tried.filter(x=>x[0]>=top-1.5),mid=k=>good.map(x=>x[k]).sort((a,b)=>a-b)[good.length>>1];got=mid(1);near=got-mid(2)}
   const res=run(true,got,near);return{got,near,...res,acc:Math.round(res.ok/res.n*100)}}
 /* --- the map: 384 directions flattened to the two that spread the points most --- */
 function flat(L){const n=L.length,d=L[0].length,c=new Float64Array(d);for(const v of L)for(let i=0;i<d;i++)c[i]+=v[i]/n;const X=L.map(v=>Float64Array.from(v,(x,i)=>x-c[i]));

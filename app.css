@@ -95,3 +95,6 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:15px}input[type
 .map{display:block;width:100%;height:auto;background:#f4f7fa;border-radius:6px;margin-top:14px}.map [data-a]{cursor:pointer}.key{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px;font-size:15px}.key b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font-size:14px;margin-right:8px}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:center}.rec .row{grid-column:1/-1}.rec>b:nth-child(2){font:400 26px/1 Marcellus,serif}
 @media(max-width:600px){.bench{padding:10px 14px;font-size:15px;line-height:1.35}.bench .big{font-size:36px}.bench .more{display:none}}
+.pcs .ne{color:#a33a1f;font-weight:700}.pcs:empty{margin:0}
+.term{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-top:1px solid var(--line)}.term h3{font:700 18px/1.25 "Nunito Sans",sans-serif}.term .row{align-self:start;gap:6px}.term .soft{padding:8px 12px;font-size:15px}.term p{font-size:15px}.term .ne{color:#a33a1f}
+@media(max-width:480px){nav button{padding-inline:3px;font-size:13.5px}.term{grid-template-columns:minmax(0,1fr)}}
