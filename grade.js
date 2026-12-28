@@ -1,15 +1,25 @@
 // Meaning grader. pts: [{ok:[vectors], no:[vectors]}]; units: [{text, whole, v}]
 // With a glossary, T holds the terms a text uses: okT and noT for each phrase, T for the key point and for each unit.
 const GOT=.6,NEAR=.5;
+// Words a key point cannot do without. "clients" counts for "client", "receiving" for "receives", and so do glossary synonyms.
+const Must=(()=>{const flat=t=>t.normalize('NFKC').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/œ/g,'oe'),cut=t=>flat(t).match(/[\p{L}\p{N}]+/gu)||[];
+  const root=w=>{const r=w.replace(/(?:ations?|ments?|ings?|ers?|ees?|ed|es|e|s|ent|ons|ez|ait|aient|ant|x)$/,'');return r.length>=4?r:w.length>4?w.replace(/s$/,''):w};
+  const has=(text,w)=>{const W=cut(w).map(root),T=cut(text).map(root);if(W.length&&T.some((_,i)=>W.every((x,j)=>T[i+j]===x)))return true;const id=Gloss.byName(w);return!!id&&Gloss.find(text).has(id)};
+  const small=new Set('a an the of to in on at by for from with without as is are was were be been being it its this that these those there and or but so if then than when while because which who whom whose what how why where do does did done has have had not no nor can could may might must shall should will would you your we our they their them he she his her me us one some any each every all both more most much many less very too also just only other another such own same into out up down over under about between through during before after again un une le la les de du des au aux en et ou mais si que qui quoi dont ce cet cette ces se sa son ses leur leurs il elle ils elles nous vous je tu est sont etre ont avoir avait pas ne plus moins tres par pour sur sous dans avec sans comme car donc quand meme tout toute tous toutes called used'.split(' '));
+  // the words of a key point that carry its meaning
+  const words=t=>{const seen=new Set;return(t.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu)||[]).filter(w=>{const k=root(flat(w));return flat(w).length>1&&!small.has(flat(w))&&!seen.has(k)&&seen.add(k)}).slice(0,14)};
+  return{has,words}})();
 function units(t){const o=[];
   for(const s of t.replace(/([.!?;])\s+/g,'$1\n').split(/\n+/).map(s=>s.trim()).filter(s=>s.length>1)){
     const c=s.split(/\s*(?:,(?!\d)|:|\(|\)|(?<![\p{L}])(?:and|but|because|so|while|whereas|then|et|mais|car|donc|parce que|alors que|puis)(?![\p{L}]))\s*/iu).map(x=>x.replace(/[.!?;]+$/,'')).filter(x=>x.length>3&&(x.split(/\s+/).length>2||/[=²]/.test(x)));
-    const g=o.length;if(c.length>1)c.forEach(x=>o.push({text:x,g}));o.push({text:s,g,whole:c.length>1})}
+    const g=o.length;if(c.length>1)c.forEach(x=>o.push({text:x,g,line:s}));o.push({text:s,g,line:s,whole:c.length>1})}
   return o.slice(0,60)}
 function score(U,pts,cos){
   // words that must not be mixed up cap the closeness, however alike the sentences look
   const mx=(u,L,LT,P)=>L.reduce((m,y,i)=>{const s=cos(u.v,y);return Math.max(m,s>.3&&u.T&&(LT&&Gloss.clash(u.T,LT[i])||P&&Gloss.clash(u.T,P))?.3:s)},-1);
-  for(const u of U){u.s=pts.map(p=>mx(u,p.ok,p.okT,p.T));u.t=pts.map(p=>mx(u,p.no,p.noT));u.top=Math.max(...u.s);u.trap=Math.max(...u.t);
+  // without the words it needs, a sentence can never earn the point
+  const lacks=(u,p)=>p.must?.length?p.must.filter(w=>!Must.has(u.line||u.text,w)):[];
+  for(const u of U){u.raw=pts.map(p=>mx(u,p.ok,p.okT,p.T));u.s=u.raw.map((s,i)=>lacks(u,pts[i]).length?Math.min(s,.3):s);u.t=pts.map(p=>mx(u,p.no,p.noT));u.top=Math.max(...u.s);u.trap=Math.max(...u.t);
     u.net=u.s.map((s,i)=>s-Math.max(0,u.t[i]-s+.02)*4);u.bad=u.trap>=.6&&u.trap>u.top-.02}
   return pts.map((p,i)=>{let b={s:0,text:''},w=null;
     for(const u of U){let s=u.net[i];
@@ -19,4 +29,5 @@ function score(U,pts,cos){
       if(!u.whole&&u.bad&&u.t[i]===u.trap&&(!w||u.trap>w.s))w={s:u.trap,text:u.text}}
     const v=b.s>=GOT?1:b.s>=NEAR?.5:0;let mix=null; // which two words were mixed up, to say so
     if(v<1&&p.T)for(const u of U){const c=!u.whole&&u.T&&Gloss.clash(u.T,p.T);if(c&&mx({v:u.v},p.ok)>=GOT){mix=[...c,u.text];break}}
-    return{s:b.s,text:b.text,v,warn:w&&w.text,mix}})}
+    let need=null;if(v<1&&!mix&&p.must?.length)for(const u of U){const L=lacks(u,p);if(L.length&&u.raw[i]>=GOT){need=[L[0],u.text];break}}
+    return{s:b.s,text:b.text,v,warn:w&&w.text,mix,need}})}
