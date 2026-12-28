@@ -168,3 +168,8 @@ code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:15px}
 @media(min-width:900px){.selbar{top:0}.selbar.foot{top:auto}}
 .drow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}.drow p{font-size:15px}.drow .hint{font-size:14px}.drow .soft{border-color:transparent;color:var(--mut);font-weight:400;font-size:15px;padding:6px 10px;margin-left:-11px}.how{font-weight:400;margin-top:8px;font-size:14px;color:var(--mut)}.how select{color:var(--ink)}
 details>div[style]:has(>.drow){margin-left:0}
+/* context and additional information */
+.aside{margin:26px 0 20px}.aside ul{list-style:none;padding:0;margin:8px 0 18px}.aside li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.aside small{color:var(--mut);white-space:nowrap}.aside .on small{color:var(--ink);font-weight:600}
+.known{list-style:none;padding:0;margin:0 0 12px}.known li{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.known .row{gap:2px;margin:2px 0 0 -10px}.known .soft,.acts .soft{border-color:transparent;color:var(--mut);font-weight:400;font-size:15px;padding:6px 10px}.known .soft:hover,.acts .soft:hover{color:var(--ink);background:var(--wash)}.acts{margin-left:-11px;gap:2px}.acts:empty{display:none}
+@media(max-width:560px){.aside li{grid-template-columns:minmax(0,1fr)}}
+.pts li>button{display:block}.pt .one{margin:0}.pt .one>div{margin-left:19px}

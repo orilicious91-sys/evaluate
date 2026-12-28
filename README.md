@@ -50,9 +50,11 @@ In the Glossary, a word can be linked to one or more pages, each for one categor
 
 ## Key points and required words
 
-Every answer is compared with the text of each key point first, then with your other wordings and those of the glossary. When two key points of a question look alike, tap the word that makes one of them different: without it, that point is never given. After a wrong mark, "I didn’t say this" does the same.
+Every answer is compared with the text of each key point first, then with the wordings it has learned and those of the glossary. When two key points of a question look alike, "Does one word make all the difference?" lets you tap the word that tells them apart: without it, that point is never given. Two words at most, because asking for many words at once would refuse every answer. After a wrong mark, "I didn’t say this" does the same.
 
-Sentences found in neither the key points nor the full answer are listed after marking as "Details you added". Each one can become a key point (it counts from the next try, so it never raises a mark already given), be added to the full answer, or be ignored. The app cannot tell whether a detail is true.
+Each key point can also have **Context** and **Additional information**. They are never needed for the mark. After marking, the app shows which of them your answer said. "Not a key point" under a missed point moves it there and marks the answer again.
+
+Sentences found in neither the key points nor the full answer are listed after marking as "Details you added". Each one can be kept as additional information, become a key point (it counts from the next try, so it never raises a mark already given), be added to the full answer, or be ignored. The app cannot tell whether a detail is true.
 
 The Embeddings screen can test an embedding on your own questions: full answers must reach every point, a point must not tick its neighbours, your other wordings must be recognised, and your mistakes refused.
 

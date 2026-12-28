@@ -1,5 +1,5 @@
 // Lets the app open without internet. It only ever touches caches that start with its own name.
-const MINE='evaluate-',CACHE=MINE+'v9';
+const MINE='evaluate-',CACHE=MINE+'v10';
 const SHELL=['./','app.css','store.js','engine.js','glossary.js','look.js','doc.js','grade.js','lab.js','qrcode.js','app.js','lab.json','starter.json','manifest.webmanifest','logo2-192.png','marcellus.woff2','nunito.woff2','nunito-ext.woff2'];
 // a missing file is skipped, so one lost upload cannot switch off the whole offline mode
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(SHELL.map(u=>c.add(new Request(u,{cache:'reload'}))))).then(()=>self.skipWaiting())));
