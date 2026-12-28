@@ -29,6 +29,8 @@ const ready=(async()=>{if(!await load()){const s=await(await fetch('starter.json
   try{cfg=JSON.parse(localStorage.getItem(KEY));dirty=!!localStorage.getItem(APP+':unsent')}catch{}
   // the starter glossary, once per device; words you changed or deleted elsewhere win over it
   try{if(!localStorage.getItem(APP+':terms1')){const s=await(await fetch('starter.json',{cache:'no-cache'})).json(),L=Object.entries(s.terms||{}).filter(([id])=>!docs.has('terms/'+id)).map(([id,d])=>['terms/'+id,{d,t:1}]);L.forEach(([p,v])=>docs.set(p,v));await keep(L);if(s.terms)localStorage.setItem(APP+':terms1','1')}}catch{}
+  // categories and example sentences came later: starter words you never touched receive them
+  try{if(!localStorage.getItem(APP+':terms2')){const s=await(await fetch('starter.json',{cache:'no-cache'})).json(),L=Object.entries(s.terms||{}).filter(([id])=>{const o=docs.get('terms/'+id);return o&&!o.x&&o.t<=1&&!o.d?.ex}).map(([id,d])=>['terms/'+id,{d,t:1}]);L.forEach(([p,v])=>docs.set(p,v));await keep(L);if(s.terms)localStorage.setItem(APP+':terms2','1')}}catch{}
   await settle();
   status(cfg?'Checking for news':'Only on this device');if(cfg)sync()})();
 const db={collection:c=>({onSnapshot(f,bad){ready.then(()=>{subs.set(c,[...(subs.get(c)||[]),f]);f({docs:list(c),metadata:{fromCache:false}})},()=>bad?.({code:'unavailable'}))}}),

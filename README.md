@@ -32,6 +32,18 @@ All GitHub Pages sites of one account share the same browser storage, so apps th
 - marks its data file with its own name, and refuses a file marked by another app;
 - refuses a repository that already holds something else, and refuses a public one.
 
+## Exam pages
+
+Exam is a list of pages. Each category is a page, and a subcategory is a page inside it. The back button goes back one page.
+
+## Meanings, categories and examples
+
+A word has one or more meanings, each with its own category and an example sentence. After marking, you see the meaning of the question's category. When a word has several meanings, only the one that fits the question is used for marking. Examples are never used for marking.
+
+## Definitions in documents
+
+"Read a document" opens a PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV or web page file. It is read on the device and never sent or kept. Only the definitions you tick are added, with the sentence they come from, the page number, and an example found in the document. Scanned pages cannot be read.
+
 ## Definitions on other websites
 
 In the Glossary, a word can be linked to one or more pages, each for one category or for everywhere. The app contacts Wikipedia only when you search, or on each word of "Link my words, one by one". It sends the word and, if you chose one, the category name. Sentences from Wikipedia are under CC BY-SA 4.0 and are shown with a link to their page. For the other sites, only the address is kept. Marking uses the meaning you write, never the text of a website.
@@ -39,6 +51,8 @@ In the Glossary, a word can be linked to one or more pages, each for one categor
 ## Key points and required words
 
 Every answer is compared with the text of each key point first, then with your other wordings and those of the glossary. When two key points of a question look alike, tap the word that makes one of them different: without it, that point is never given. After a wrong mark, "I didn’t say this" does the same.
+
+Sentences found in neither the key points nor the full answer are listed after marking as "Details you added". Each one can become a key point (it counts from the next try, so it never raises a mark already given), be added to the full answer, or be ignored. The app cannot tell whether a detail is true.
 
 The Embeddings screen can test an embedding on your own questions: full answers must reach every point, a point must not tick its neighbours, your other wordings must be recognised, and your mistakes refused.
 
@@ -51,6 +65,7 @@ The Embeddings screen can test an embedding on your own questions: full answers 
 | `store.js` | Saves on the device and syncs with the private repository |
 | `engine.js` | Turns a sentence into 384 numbers that hold its meaning (the embedding) |
 | `glossary.js` | Your dictionary: finds synonyms, words that must not be mixed up, and writes extra phrases from them |
+| `doc.js`, `pdf.js`, `pdf.worker.js` | Read documents and find definitions in them |
 | `look.js` | Definitions on other websites: searches Wikipedia, and builds the links to Merriam-Webster, Britannica, Larousse and Wiktionary |
 | `grade.js` | Compares those numbers with each key point (cosine similarity) |
 | `lab.js` | The embedding workshop: builds the vectors, reads the formulas, runs the test |

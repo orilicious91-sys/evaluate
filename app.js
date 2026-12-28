@@ -10,7 +10,7 @@ const day=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'shor
 const today=()=>{const d=new Date;return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const LBL={1:'Got it',.5:'Nearly',0:'Missing'},CL={1:'g',.5:'n',0:'m'};
 const D={chapters:{},questions:{},results:{},exams:{},later:{},run:{},recipes:{},settings:{},terms:{}};
-let db=null,ready=false,late=false,view='home',ch=LS.get('ch'),cur=null,res=null,edit=null,draft=null,busy='',gl={edit:null,a:'The velocity is zero at the top.',b:'The acceleration is zero at the top.',s:''},catEdit=null,offer=null,qr='',how=false,lk=null;
+let pg=null,db=null,ready=false,late=false,view='home',ch=LS.get('ch'),cur=null,res=null,edit=null,draft=null,busy='',gl={edit:null,a:'The velocity is zero at the top.',b:'The acceleration is zero at the top.',s:''},catEdit=null,offer=null,qr='',how=false,lk=null;
 
 /* ---------- saving and syncing ---------- */
 const regloss=c=>{if(c==='terms')Gloss.set(Object.entries(D.terms))};
@@ -26,7 +26,7 @@ async function connect(){
   for(const c of names)db.collection(c).onSnapshot(s=>{D[c]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));regloss(c);
     if(!s.metadata.fromCache)got.add(c);if(got.size===names.length||s.docs.length&&c==='questions')ready=true;
     if(got.size===names.length){clearTimeout(tm);late=false}
-    if(['home','later','build','words'].includes(view)&&!gl.edit&&!lk&&!edit&&!catEdit&&!draft&&!typing()&&!busy&&!V.querySelector('.arm'))render()},()=>{clearTimeout(tm);late=true;if(!ready)render()});
+    if(['home','later','build','words'].includes(view)&&!gl.edit&&!gl.doc&&!lk&&!edit&&!catEdit&&!draft&&!typing()&&!busy&&!V.querySelector('.arm'))render()},()=>{clearTimeout(tm);late=true;if(!ready)render()});
 }
 
 /* ---------- the meaning engine, kept on this device after the first load ---------- */
@@ -54,32 +54,35 @@ async function phrases(id,r){const q=D.questions[id],k='q:'+id+':'+[r.src,r.laye
   if(c?.g!==g){const L=[];for(const t of q.pts.flatMap(p=>lines(p).flat()))L.push(await Lab.vec(t,r));c={g,L};cache.set(k,c)}memo.set(k,c);
   let i=0;return q.pts.map(p=>{const[a,b]=lines(p);return{ok:c.L.slice(i,i+=a.length),no:c.L.slice(i,i+=b.length)}})}
 // the glossary writes extra phrases for key points that have fewer than three of yours
-const helped=p=>(p.say||[]).filter(Boolean).length<3?Gloss.grow(p.k):{ok:[],no:[]};
-async function withWords(id,r,P){const q=D.questions[id],G=q.pts.map(helped),all=G.flatMap(g=>[...g.ok,...g.no]),k='g:'+id+':'+(r.id==='std'?'std':[r.src,r.layer,r.pool,r.dims,r.unit].join()),g=JSON.stringify(all);
+const helped=(p,c)=>(p.say||[]).filter(Boolean).length<3?Gloss.grow(p.k,id=>defFor(D.terms[id],c)):{ok:[],no:[]};
+async function withWords(id,r,P){const q=D.questions[id],G=q.pts.map(p=>helped(p,q.ch)),all=G.flatMap(g=>[...g.ok,...g.no]),k='g:'+id+':'+(r.id==='std'?'std':[r.src,r.layer,r.pool,r.dims,r.unit].join()),g=JSON.stringify(all);
   let c=memo.get(k)||await cache.get(k);if(c?.g!==g){const L=[];for(const t of all)L.push(r.id==='std'?await emb(t):await Lab.vec(t,r));c={g,L};if(all.length)cache.set(k,c)}memo.set(k,c);
   let i=0;return q.pts.map((p,j)=>{const[a,b]=lines(p),T=L=>L.map(Gloss.find);return{must:p.must,T:Gloss.find(p.k),ok:[...P[j].ok,...c.L.slice(i,i+=G[j].ok.length)],okT:T([...a,...G[j].ok]),no:[...P[j].no,...c.L.slice(i,i+=G[j].no.length)],noT:T([...b,...G[j].no])}})}
 async function byMeaning(id,text){const q=D.questions[id];if(!text.trim())return q.pts.map(()=>({v:0,s:0,text:''}));const U=units(text),r=active();for(const u of U)u.T=Gloss.find(u.text);
-  if(r.id==='std'){const P=await withWords(id,r,await vectors(id));for(const u of U)u.v=await emb(u.text);return score(U,P,Engine.cos)}
-  const P=await withWords(id,r,await phrases(id,r));for(const u of U)u.v=await Lab.vec(u.text,r);return score(U,P,Lab.sim(r))}
+  if(r.id==='std'){const P=await withWords(id,r,await vectors(id));for(const u of U)u.v=await emb(u.text);return withExtras(U,score(U,P,Engine.cos),q,emb,Engine.cos)}
+  const P=await withWords(id,r,await phrases(id,r));for(const u of U)u.v=await Lab.vec(u.text,r);return withExtras(U,score(U,P,Lab.sim(r)),q,t=>Lab.vec(t,r),Lab.sim(r))}
+// details beyond the key points and beyond the full answer
+async function withExtras(U,R,q,vec,sim){R.extra=[];const L=extras(U,R);if(!L.length)return R;const M=[];for(const u of units(q.m||''))M.push(await vec(u.text));
+  for(const t of L){const v=await vec(t);if(!M.some(m=>sim(v,m)>=GOT))R.extra.push({t})}return R}
 
 /* ---------- Claude as second examiner ---------- */
 const second=()=>false;
-const forClaude=r=>{const q=D.questions[r.id];return`You are a fair, exact examiner. Judge the meaning of my answer, not the wording. For each key point say: got it, nearly, or missing, and why in one short sentence. Then ask me one question that tests the same idea in a completely different domain.\n\nQuestion: ${q.q}\nKey points:\n${q.pts.map(p=>'- '+p.k).join('\n')}\nMy answer: ${r.text}`};
+const forClaude=r=>{const q=D.questions[r.id];return`You are a fair, exact examiner. Judge the meaning of my answer, not the wording. For each key point say: got it, nearly, or missing, and why in one short sentence. Then ask me one question that tests the same idea in a completely different domain.\n\nQuestion: ${q.q}\nKey points:\n${q.pts.map(p=>'- '+p.k).join('\n')}\nMy answer: ${r.text}${r.extra?.length?`\n\nI also wrote these details, beyond the key points. For each one, say if it is true, and correct it if it is not:\n${r.extra.map(x=>'- '+x.t).join('\n')}`:''}`};
 const courseAsk=`Below is part of my course. Find every idea I must understand and write open questions for them (4 to 12, no multiple choice), covering the whole text. Prefer "why" and "what happens if" over definitions, and make the last one apply the idea to a completely different domain. Write in the language of the text. For each: "q" the question, "t" a short topic name, "m" a correct full answer of 2 to 4 sentences, "pts" 1 to 4 key points; each has "k" (the idea, short), "say" (4 short everyday ways a student might say it, at least one in French and one in English), "trap" (1 to 2 short wrong statements students often make about it), "must" (usually empty; one word taken from "k" when another point of the same question is so close that only this word tells them apart).
-Then list the 5 to 25 technical words of this text for my glossary. For each: "name", "def" (its meaning in one simple sentence), "syn" (words that mean the same, in French and English; end a word with * to accept every ending), "not" (names of other words in your list that students mix up with it).
-Reply with only this JSON: {"questions":[{"q":"","t":"","m":"","pts":[{"k":"","say":[""],"trap":[""],"must":[""]}]}],"words":[{"name":"","def":"","syn":[""],"not":[""]}]}
+Then list the 5 to 25 technical words of this text for my glossary. For each: "name", "def" (its meaning in one simple sentence), "syn" (words that mean the same, in French and English; end a word with * to accept every ending), "ex" (one short natural sentence that uses the word in the context of this text), "not" (names of other words in your list that students mix up with it).
+Reply with only this JSON: {"questions":[{"q":"","t":"","m":"","pts":[{"k":"","say":[""],"trap":[""],"must":[""]}]}],"words":[{"name":"","def":"","syn":[""],"ex":"","not":[""]}]}
 
 My course:
 `;
 const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{toast('Copying was blocked by the browser.')}};
 async function grade(items,step){ // both examiners; returns rows
   let rows=null,err=false;
-  try{if(needsModel(active()))await loadEngine();rows=[];for(const[i,it]of items.entries()){step?.(`Comparing meanings, answer ${i+1} of ${items.length}.`);const s=await byMeaning(it.id,it.text);rows.push({...it,p:s.map(x=>({v:x.v,s:Math.min(1,x.s),said:x.text,warn:x.warn||'',mix:x.mix||null,need:x.need||null}))})}}
+  try{if(needsModel(active()))await loadEngine();rows=[];for(const[i,it]of items.entries()){step?.(`Comparing meanings, answer ${i+1} of ${items.length}.`);const s=await byMeaning(it.id,it.text);rows.push({...it,extra:s.extra||[],p:s.map(x=>({v:x.v,s:Math.min(1,x.s),said:x.text,warn:x.warn||'',mix:x.mix||null,need:x.need||null}))})}}
   catch(e){console.error(e);err=true;rows=items.map(it=>({...it,p:D.questions[it.id].pts.map(()=>({v:0,s:null,said:'',warn:''}))}))}
   step?.('',rows);let note='';
   if(err)note='The meaning engine could not load here. Compare with the model answer and mark each point yourself.';
   return{rows,note,err}}
-const saveRow=r=>{const o=D.results[r.id],p=mean(r.p.map(x=>x.v)),same=o&&o.at===r.at;return put('results',r.id,{ch:D.questions[r.id].ch,v:r.p.map(x=>x.v),text:r.text.slice(0,6000),at:r.at,hist:[...(o?.hist||[]).slice(same?0:-29,same?-1:undefined),{at:r.at,p}]})};
+const saveRow=r=>{const o=D.results[r.id],p=mean(r.p.map(x=>x.v)),same=o&&o.at===r.at;return put('results',r.id,{ch:D.questions[r.id].ch,v:D.questions[r.id].pts.map((_,i)=>r.p[i]?.v??null),text:r.text.slice(0,6000),at:r.at,hist:[...(o?.hist||[]).slice(same?0:-29,same?-1:undefined),{at:r.at,p}]})};
 
 /* ---------- numbers ---------- */
 const chs=()=>Object.entries(D.chapters).sort((a,b)=>(a[1].n||0)-(b[1].n||0));
@@ -92,7 +95,7 @@ const qsOf=c=>under(c).flatMap(qsIn);
 const tree=(skip,c=null,d=0)=>kids(c).filter(k=>!skip||!skip.includes(k)).flatMap(k=>[[k,d],...tree(skip,k,d+1)]);
 const opts=(sel,skip)=>tree(skip).map(([id,d])=>`<option value="${id}" ${id===sel?'selected':''}>${'\u00a0\u00a0\u00a0'.repeat(d)}${esc(D.chapters[id].name)}</option>`).join('');
 const vOf=id=>{const r=D.results[id],q=D.questions[id];return r&&r.v.length===q.pts.length?r.v:null};
-const known=c=>mean(qsOf(c).map(id=>mean(vOf(id)||[0])));
+const known=c=>mean(qsOf(c).map(id=>mean((vOf(id)||[0]).filter(x=>x!=null))));
 const exs=c=>Object.entries(D.exams).map(([id,e])=>({...e,id})).filter(e=>e.ch===c).sort((a,b)=>a.at-b.at);
 const weakest=(c,not)=>qsOf(c).filter(i=>i!==not).sort((a,b)=>{const f=i=>vOf(i)?1+mean(vOf(i)):0;return f(a)-f(b)||(D.results[a]?.at||0)-(D.results[b]?.at||0)})[0];
 const dots=(v,n)=>`<span class="dots" role="img" aria-label="${v?v.filter(x=>x===1).length+' of '+n+' key points':'not tried yet, '+n+' key points'}">${Array.from({length:n},(_,i)=>`<i class="${v?CL[v[i]]:''}"></i>`).join('')}</span>`;
@@ -117,32 +120,43 @@ const howTo=()=>!how?'':`<div class="sheet"><h2>${how==='wait'?'Getting ready':h
 const showHow=x=>{how=x;clearInterval(showHow.t);if(['home','sync'].includes(view)){render();scrollTo(0,0)}
   if(x==='wait'){let n=30;showHow.t=setInterval(()=>{const e=$('#secs');if(e)e.textContent=Math.max(0,--n);if(n<=0)showHow('steps')},1000)}};
 
+// where you are: Exam, then each page down to this one
+const crumbs=(c,all)=>`<div class="crumbs" role="navigation" aria-label="Path"><button data-a="pg" data-k="">Exam</button>${chain(c).map((k,i,L)=>`<span aria-hidden="true">›</span>${all||i<L.length-1?`<button data-a="pg" data-k="${k}">${esc(D.chapters[k].name)}</button>`:`<span>${esc(D.chapters[k].name)}</span>`}`).join('')}</div>`;
+const PAGE='<svg class="pi" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 2.5h7l4 4v11h-11z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 7.5v7" stroke="currentColor" stroke-width="1.5"/></svg>';
+const daysTo=c=>D.chapters[c].exam?Math.round((new Date(D.chapters[c].exam+'T00:00')-today())/864e5):null,sayDays=n=>n===0?'Today':n+(n===1?' day left':' days left');
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const pages=L=>`<ul class="qs pages">${L.map(k=>{const Q=qsOf(k),sub=kids(k).length,h=pc(known(k)),d=daysTo(k);return`<li><button data-a="pg" data-k="${k}">${PAGE}<span><b>${esc(D.chapters[k].name)}</b><span class="hint">${[sub?plural(sub,'page'):'',Q.length?plural(Q.length,'question'):'Nothing yet',d!=null&&d>=0?'exam: '+sayDays(d).toLowerCase():''].filter(Boolean).join(', ')}</span></span><span class="held"><span class="meter"><i style="width:${h}%"></i></span>${h}%</span></button></li>`}).join('')}</ul>`;
+const newPage=()=>`<details><summary>${pg?'Add a page inside this one':'Add a page'}</summary><div class="row"><input id="newch" aria-label="Name of the new page" placeholder="${pg?'A more precise subject':'New subject, for example Thermodynamics'}" style="flex:1 1 200px;width:auto"><button class="go" data-a="pgAdd">Add</button></div></details>`;
 function home(){
-  const top=x=>`<div class="band"><div class="in head"><div class="top"><span class="brand">${LOGO}<b>Evaluate</b></span>${dl()}</div>${how?howTo():''}${x}</div></div>`;
-  if(!ch)return top(`<h1>Evaluate</h1><p>${ready?'No categories yet. Open Questions to make your first one.':late?'Your chapters cannot be reached yet. Reload the page.':'Opening your chapters…'}</p>`);
-  const c=D.chapters[ch],Q=qsOf(ch),E=exs(ch),best=Math.max(0,...E.map(e=>e.pct)),run=D.run.current,held=pc(known(ch));
-  const left=c.exam?Math.round((new Date(c.exam+'T00:00')-today())/864e5):null;
-  return top(`${late?'<p>This may be out of date: your saved work cannot be reached right now.</p>':''}<h1>${esc(c.name)}</h1>${pick()}
+  if(pg&&!D.chapters[pg])pg=null;
+  const top=x=>`<div class="band"><div class="in head"><div class="top"><span class="brand">${LOGO}<b>Evaluate</b></span>${pg?'':dl()}</div>${how?howTo():''}${late?'<p>This may be out of date: your saved work cannot be reached right now.</p>':''}${x}</div></div>`;
+  const run=D.run.current,going=run&&run.q.every(i=>D.questions[i]),cont=`<button class="go" data-a="resume">Continue your exam (${(run?.i||0)+1} of ${run?.q.length})</button><button class="line" data-a="drop">Drop it</button>`;
+  if(!pg){const L=kids(null);
+    return top(`<h1>Exam</h1><p class="hint">${L.length?'Open a page to practise it, or to go to a more precise subject.':ready?'No pages yet. Add your first subject below.':late?'Your pages cannot be reached yet. Reload the page.':'Opening your pages…'}</p>${going?`<div class="row">${cont}</div>`:''}`)+`<div class="band"><div class="in stack" style="padding-top:8px"><section class="sheet">${L.length?pages(L):''}${ready?newPage():''}</section></div></div>`}
+  const c=D.chapters[pg],K=kids(pg),Q=qsOf(pg),own=qsIn(pg),E=exs(pg),best=Math.max(0,...E.map(e=>e.pct)),held=pc(known(pg)),left=daysTo(pg);
+  return top(`${crumbs(pg)}<h1>${esc(c.name)}</h1>
 <dl class="props"><div><dt>Held</dt><dd><span class="meter"><i style="width:${held}%"></i></span>${held}%</dd></div>
 <div><dt>Best exam</dt><dd>${E.length?`${best}%, the one to beat`:'None yet'}</dd></div>
-<div><dt><label for="date">Exam day</label></dt><dd><input type="date" id="date" value="${esc(c.exam||'')}">${left==null?'':`<span>${left<0?'Passed':left===0?'Today':left+(left===1?' day left':' days left')}</span>`}</dd></div></dl>
-<div class="row">${run&&run.q.every(i=>D.questions[i])?`<button class="go" data-a="resume">Continue your exam (${run.i+1} of ${run.q.length})</button><button class="line" data-a="drop">Drop it</button>`:Q.length?`<button class="go" data-a="next">Practise one question</button><button class="line" data-a="start" data-k="5">Quick exam, ${Math.min(5,Q.length)} questions</button>${Q.length>5?`<button class="line" data-a="start" data-k="99">Full exam, all ${Q.length}</button>`:''}`:'<p>Nothing in this category yet. Add some under Questions.</p>'}</div>`)+`
-<div class="band"><div class="in stack">${Q.length?`<section class="sheet"><h2>What you hold so far</h2><p class="hint">One circle for each key point: full when you said it, half when you nearly did, red when it was missing.</p><div class="qs">${grouped(i=>`<li><button data-a="ask" data-k="${i}"><span>${esc(D.questions[i].q)}</span>${dots(vOf(i),D.questions[i].pts.length)}</button></li>`)}</div></section>`:''}
-${E.length?`<section class="sheet"><h2>You against your past self</h2><div class="hist">${E.slice(-12).map(e=>`<div class="${e.pct===best?'best':''}"><span>${day(e.at)}, ${e.rows.length} q.</span><u><i style="width:${e.pct}%"></i></u><b>${e.pct}%</b><button data-a="delx" data-k="${e.id}" aria-label="Delete the exam of ${day(e.at)}">Delete</button></div>`).join('')}</div></section>`:''}</div></div>`}
+<div><dt><label for="date">Exam day</label></dt><dd><input type="date" id="date" value="${esc(c.exam||'')}">${left==null?'':`<span>${left<0?'Passed':sayDays(left)}</span>`}</dd></div></dl>
+<div class="row">${going?cont:Q.length?`<button class="go" data-a="next">Practise one question</button><button class="line" data-a="start" data-k="5">Quick exam, ${plural(Math.min(5,Q.length),'question')}</button>${Q.length>5?`<button class="line" data-a="start" data-k="99">Full exam, all ${Q.length}</button>`:''}`:'<button class="go" data-a="pgNew" data-k="">Write a question</button>'}</div>`)+`
+<div class="band"><div class="in stack">${K.length?`<section class="sheet"><h2>Pages</h2>${pages(K)}${newPage()}</section>`:''}
+${own.length?`<section class="sheet"><h2>Questions</h2><p class="hint">One circle for each key point: full when you said it, half when you nearly did, red when it was missing.</p><ul class="qs">${own.map(i=>`<li><button data-a="ask" data-k="${i}"><span>${esc(D.questions[i].q)}</span>${dots(vOf(i),D.questions[i].pts.length)}</button></li>`).join('')}</ul>${K.length?'':newPage()}</section>`:''}
+${E.length?`<section class="sheet"><h2>You against your past self</h2><div class="hist">${E.slice(-12).map(e=>`<div class="${e.pct===best?'best':''}"><span>${day(e.at)}, ${e.rows.length} q.</span><u><i style="width:${e.pct}%"></i></u><b>${e.pct}%</b><button data-a="delx" data-k="${e.id}" aria-label="Delete the exam of ${day(e.at)}">Delete</button></div>`).join('')}</div></section>`:''}
+${K.length||own.length?'':`<section class="sheet">${newPage()}</section>`}</div></div>`}
 const park=()=>`<details><summary>A question is pulling you away? Park it</summary><p class="hint">Write it down, keep going, and climb that wall another day.</p><div class="row" style="margin-top:8px"><input id="park" aria-label="Question to park" placeholder="What does… really mean?" style="flex:1 1 220px;width:auto"><button class="soft" data-a="park">Park it</button></div></details>`;
 const opt=()=>`<p class="status" id="eng" role="status">${esc(engMsg)}</p>`;
 const shell=h=>`<div class="band"><div class="in stack shell"><section class="sheet">${h}</section></div></div>`;
 function ask(){const q=D.questions[cur];if(!q){view='home';return home()}
-  return shell(`<p class="hint">${esc(pathOf(q.ch))} </p><h2 class="ask">${esc(q.q)}</h2>
+  return shell(`${crumbs(q.ch,true)}<h2 class="ask">${esc(q.q)}</h2>
 <textarea id="ans" class="page" rows="8" aria-label="Your answer" placeholder="${q.pts.length} key points to find. Your own words, English or French." ${res?'readonly':''}></textarea>
 ${res?result(res.rows[0],0)+`<div class="row"><button class="go" data-a="next">Next question</button><button class="soft" data-a="again">Try this one again</button>${res.rows[0].text.trim()?'<button class="soft" data-a="cpAns">Copy for Claude to double-check</button><button class="soft" data-a="seeMap">See it on the meaning map</button>':''}</div>`:
 `<div class="row" style="margin-top:14px"><button class="go" data-a="grade">Grade my answer</button><button class="soft" data-a="giveup">I don’t know, show me</button></div>${opt()}`}${park()}`)}
 function result(r,n){const q=D.questions[r.id],got=r.p.filter(x=>x.v===1).length;
-  return`<p class="big" style="margin-top:18px">${got} of ${q.pts.length}</p><p class="hint">key points said, marked with ${esc(active().name)}${res.wait?'. '+esc(res.wait):res.note?'. '+esc(res.note):''}</p>
+  return`<p class="big" style="margin-top:18px">${got} of ${r.p.length}</p><p class="hint">key points said, marked with ${esc(active().name)}${res.wait?'. '+esc(res.wait):res.note?'. '+esc(res.note):''}</p>
 <ul class="pts">${r.p.map((p,i)=>`<li class="${CL[p.v]}"><span class="kp">${esc(q.pts[i].k)}</span> <span class="st">${LBL[p.v]}</span>${p.said&&p.s>=.35?`<q>${esc(p.said)}</q>`:''}${p.why?`<p style="margin-top:4px">${esc(p.why)}</p>`:''}
 ${p.s>=.2&&!p.warn&&r.text.trim()?`<div class="near"><span>Closeness in meaning</span><u><i style="width:${pc(Math.max(0,p.s))}%"></i></u><span>${Math.max(0,p.s).toFixed(2)}</span></div>`:''}
-${p.mix&&p.v<1?`<p class="warn">You wrote “${esc(p.mix[0].toLowerCase())}” in “${esc(p.mix[2])}”, but this point is about “${esc(p.mix[1].toLowerCase())}”.</p>${[p.mix[1],p.mix[0]].map(n=>meaningOf(Gloss.byName(n),q.ch)).join('')}`:p.need&&p.v<1?`<p class="warn">This point needs the word “${esc(p.need[0])}”.</p>`:p.warn&&p.v<1?`<p class="warn">Careful: “${esc(p.warn)}” sounds like a common mistake.</p>`:''}${p.v>0&&!res.wait&&r.text.trim()?p.ask?needBox(r.id,i,p.said||r.text,'res',n):`<button data-a="didnt" data-n="${n}" data-i="${i}">I didn’t say this</button>`:''}${p.v<1&&!res.wait&&r.text.trim()?`<button data-a="did" data-n="${n}" data-i="${i}">I did say this. Count it and learn my wording</button>`:''}</li>`).join('')}</ul>
-${r.mistake?`<p class="warn"><b>To correct:</b> ${esc(r.mistake)}</p>`:''}<details ${got<q.pts.length&&!res.wait?'open':''}><summary>A full answer</summary><p>${esc(q.m)}</p></details>${r.next?`<details><summary>The same idea in another world</summary><p>${esc(r.next)}</p></details>`:''}${wordsOf(q)}`}
+${p.mix&&p.v<1?`<p class="warn">You wrote “${esc(p.mix[0].toLowerCase())}” in “${esc(p.mix[2])}”, but this point is about “${esc(p.mix[1].toLowerCase())}”.</p>${[p.mix[1],p.mix[0]].map(n=>meaningOf(Gloss.byName(n),q.ch)).join('')}`:p.need&&p.v<1?`<p class="warn">This point needs the word “${esc(p.need[0])}”.</p>`:p.warn&&p.v<1?`<p class="warn">Careful: “${esc(p.warn)}” sounds like a common mistake.</p>`:''}${p.v>0&&!res.wait&&r.text.trim()?p.ask?needBox(r.id,i,p.said||r.text,'res',n):`<button data-a="didnt" data-n="${n}" data-i="${i}">I didn’t say this</button>`:''}${p.v<1&&!res.wait&&r.text.trim()?`<button data-a="did" data-n="${n}" data-i="${i}">I did say this. Count it and learn my wording</button>`:''}</li>`).join('')}</ul>${extraBox(r,n)}
+${r.mistake?`<p class="warn"><b>To correct:</b> ${esc(r.mistake)}</p>`:''}<details ${got<r.p.length&&!res.wait?'open':''}><summary>A full answer</summary><p>${esc(q.m)}</p></details>${r.next?`<details><summary>The same idea in another world</summary><p>${esc(r.next)}</p></details>`:''}${wordsOf(q)}`}
 function exam(){const r=D.run.current;if(!r){view='home';return home()}const q=D.questions[r.q[r.i]];
   if(busy)return shell(`<h2>Marking your exam</h2><p class="status" id="step" role="status">${esc(busy)}</p>${opt()}`);
   return shell(`<p class="hint">Question ${r.i+1} of ${r.q.length}. Marks come at the end.</p><div class="bar"><i style="width:${r.i/r.q.length*100}%"></i></div><h2 class="ask">${esc(q.q)}</h2>
@@ -245,6 +259,20 @@ const labActions={
 };
 
 
+/* ---------- what you said beyond the key points ---------- */
+function extraBox(r,n){if(res.wait||!r.text.trim()||!r.extra)return'';const X=r.extra,a=j=>`data-n="${n}" data-j="${j}"`;
+  return`<section class="extra">${X.length?`<h3>Details you added</h3><p class="hint">They are not in your key points or your full answer, so they count neither for nor against you. The app cannot tell if they are true.</p>`:''}${X.map((x,j)=>`<div class="hit">${x.done?`<p>${esc(x.t)}</p><p class="hint" role="status">${esc(x.done)}</p>`:x.edit?`<label>One idea, in a few words<textarea class="grow" rows="1" data-xt ${a(j)}>${esc(x.t)}</textarea></label><div class="row"><button class="go" data-a="xSave" ${a(j)}>Save as a key point</button><button class="soft" data-a="xBack" ${a(j)}>Cancel</button></div>`:`<p>${esc(x.t)}</p><div class="row"><button class="soft" data-a="xEdit" ${a(j)}>Make it a key point</button><button class="soft" data-a="xFull" ${a(j)}>Add to my full answer</button><button class="soft" data-a="xDrop" ${a(j)}>Ignore</button></div>`}</div>`).join('')}<button class="soft add" data-a="xNew" data-n="${n}">Add a detail as a key point</button></section>`}
+const xOf=b=>res.rows[b.dataset.n].extra[b.dataset.j];
+const extraActions={
+  xEdit:b=>{xOf(b).edit=true;render();$(`[data-xt][data-n="${b.dataset.n}"][data-j="${b.dataset.j}"]`)?.focus()},
+  xNew:b=>{const L=res.rows[b.dataset.n].extra;L.push({t:'',edit:true,fresh:true});render();$(`[data-xt][data-n="${b.dataset.n}"][data-j="${L.length-1}"]`)?.focus()},
+  xBack:b=>{const x=xOf(b);if(x.fresh)res.rows[b.dataset.n].extra.splice(+b.dataset.j,1);else x.edit=false;render()},
+  xDrop:b=>{res.rows[b.dataset.n].extra.splice(+b.dataset.j,1);render()},
+  // counted from the next try: a point added now must not raise the mark already given
+  xSave:async b=>{const x=xOf(b),r=res.rows[b.dataset.n],k=x.t.replace(/\s+/g,' ').trim();if(!k)return toast('Write the idea first.');const q=D.questions[r.id];await put('questions',r.id,{...q,pts:[...q.pts,{k,say:[],trap:[]}]});await saveRow(r);x.t=k;x.edit=false;x.done='Now a key point. It counts from your next try.';render()},
+  xFull:async b=>{const x=xOf(b),r=res.rows[b.dataset.n],q=D.questions[r.id],m=(q.m||'').trim();await put('questions',r.id,{...q,m:(m?m+(/[.!?]$/.test(m)?' ':'. '):'')+x.t.replace(/[.]*$/,'.')});x.done='Added to your full answer.';render()}
+};
+
 /* ---------- the words a key point cannot do without ---------- */
 const mustRow=(p,i)=>{const W=Must.words(p.k||''),on=p.must||[];return W.length?`<p class="hint">Tap a word the answer must contain. Usually none, or the one that makes this point different.</p><div class="must">${W.map(w=>`<button data-a="must" data-i="${i}" data-k="${esc(w)}" aria-pressed="${on.some(x=>Must.has(x,w))}">${esc(w)}</button>`).join('')}</div>`:''};
 // after a wrong mark: which word was missing?
@@ -287,18 +315,20 @@ const mustActions={
 
 /* ---------- the glossary screen ---------- */
 const chipsOf=t=>{const L=[...Gloss.find(t||'')];return L.length?`<div class="pcs">${L.map(id=>{const n=Gloss.twins(id).map(Gloss.name);return`<i>${esc(Gloss.name(id))}${n.length?` <span class="ne">≠ ${esc(n.join(', '))}</span>`:''}</i>`}).join('')}</div>`:''};
-const autoList=p=>{const g=helped(p);return g.ok.length+g.no.length?`<p class="hint"><b>Written by your glossary</b><br>${g.ok.map(x=>'✓ '+esc(x)).join('<br>')}${g.no.length?'<br>'+g.no.map(x=>'✕ '+esc(x)).join('<br>'):''}</p>`:`<p class="hint">${(p.say||[]).length<3?'No glossary word found in this point yet.':'You wrote three phrases or more, so the glossary adds none.'}</p>`};
-function words(){const L=Object.entries(D.terms).sort((a,b)=>a[1].name.localeCompare(b[1].name)),e=gl.edit,bare=L.filter(x=>!x[1].def).length,un=L.filter(x=>!x[1].src?.length).length;
+const autoList=p=>{const g=helped(p,edit?.d.ch);return g.ok.length+g.no.length?`<p class="hint"><b>Written by your glossary</b><br>${g.ok.map(x=>'✓ '+esc(x)).join('<br>')}${g.no.length?'<br>'+g.no.map(x=>'✕ '+esc(x)).join('<br>'):''}</p>`:`<p class="hint">${(p.say||[]).length<3?'No glossary word found in this point yet.':'You wrote three phrases or more, so the glossary adds none.'}</p>`};
+function words(){const L=Object.entries(D.terms).sort((a,b)=>a[1].name.localeCompare(b[1].name)),e=gl.edit,bare=L.filter(x=>!senses(x[1]).some(s=>s.def)).length,un=L.filter(x=>!x[1].src?.length).length;
   if(lk?.queue)return linkRun();
-  if(e)return shell(`<h2>${e.id?'Edit word':'New word'}</h2><div class="form"><label for="tn">Word<input id="tn" value="${esc(e.d.name)}"></label><label for="td">What it means <small>in your own words, one short sentence first</small><textarea id="td" rows="3">${esc(e.d.def||'')}</textarea></label>
+  if(gl.doc)return docView();
+  if(e)return shell(`<h2>${e.id?'Edit word':'New word'}</h2><div class="form"><label for="tn">Word<input id="tn" value="${esc(e.d.name)}"></label>${senseForm(e.d)}
 <label for="ts">Same as <small>one per line, French or English; end with * to accept every ending, like accelerat*</small><textarea id="ts" rows="5">${esc((e.d.syn||[]).join('\n'))}</textarea></label>
 <label for="tx">Never mix up with <small>one word per line; a new word is added to the glossary</small><textarea id="tx" rows="3">${esc(e.x)}</textarea></label>
 <div class="pt" id="look">${lookBox()}</div>
 <div class="row"><button class="go" data-a="wSave">Save word</button><button class="soft" data-a="wOff">Cancel</button>${e.id?`<button class="soft" data-a="wDel" data-k="${e.id}">Delete</button>`:''}</div></div>`);
   return`<div class="band"><div class="in head"><h1>Glossary</h1><p style="max-width:62ch">Write each word once, and every question uses it. Synonyms count as the same word. Words you must not mix up are never taken for each other.</p><details id="trial" ${gl.open?'open':''}><summary>Try two sentences</summary><div class="form"><div><label for="gt1">First<input id="gt1" value="${esc(gl.a)}"></label><div id="go1"></div></div><div><label for="gt2">Second<input id="gt2" value="${esc(gl.b)}"></label><div id="go2"></div></div><p id="gout" role="status"></p></div></details></div></div>
-<div class="band"><div class="in stack"><section class="sheet"><h2>Your ${L.length} words</h2><div class="row" style="margin:14px 0"><input id="gs" value="${esc(gl.s)}" placeholder="Search a word" aria-label="Search a word" style="flex:1 1 180px;width:auto"><button class="go" data-a="wNew">Add a word</button></div>${bare?`<p class="warn" style="margin-bottom:14px">${bare} ${bare>1?'words have':'word has'} no meaning yet. Writing it yourself is already studying.</p>`:''}${un&&L.length?`<div class="row" style="margin-bottom:14px"><button class="soft" data-a="lRun">Link my words to a website, one by one</button><span class="hint">${L.length-un} of ${L.length} linked</span></div>`:''}
-${L.map(([id,t])=>{const n=Gloss.twins(id).map(Gloss.name);return`<div class="term" data-t="${esc([t.name,...(t.syn||[]),t.def,...(t.src||[]).map(s=>s.w)].join(' ').toLowerCase())}"><div><h3>${esc(t.name)}</h3><p>${t.def?esc(t.def):'<i>No meaning yet</i>'}</p>${t.syn?.length?`<p class="hint">Same as ${esc(t.syn.join(', '))}</p>`:''}${n.length?`<p class="ne">Never mix up with ${esc(n.join(', '))}</p>`:''}${(t.src||[]).map(srcView).join('')}</div><div class="row"><button class="soft" data-a="wEdit" data-k="${id}" aria-label="Edit ${esc(t.name)}">Edit</button><button class="soft" data-a="wDel" data-k="${id}" aria-label="Delete ${esc(t.name)}">Delete</button></div></div>`}).join('')||'<p class="hint">No words yet.</p>'}</section></div></div>`}
-function sift(){const v=$('#gs')?.value.trim().toLowerCase()||'';gl.s=v;V.querySelectorAll('[data-t]').forEach(e=>e.hidden=!e.dataset.t.includes(v))}
+<div class="band"><div class="in stack"><section class="sheet"><h2 id="gn">Your ${L.length} words</h2><div class="row" style="margin:14px 0"><input id="gs" value="${esc(gl.s)}" placeholder="Search a word" aria-label="Search a word" style="flex:1 1 180px;width:auto"><select id="gc" aria-label="Category" style="flex:1 1 180px;width:auto"><option value="">All categories</option>${opts(gl.c)}<option value="-" ${gl.c==='-'?'selected':''}>No category</option></select></div>
+${gl.sel?selBar():`<div class="row" style="margin-bottom:14px"><button class="go" data-a="wNew">Add a word</button><button class="soft" data-a="docPick">Read a document</button>${L.length?'<button class="soft" data-a="selOn">Select</button>':''}<input type="file" id="docf" accept="${Doc.KINDS}" hidden></div>`}${bare&&!gl.sel?`<p class="warn" style="margin-bottom:14px">${bare} ${bare>1?'words have':'word has'} no meaning yet. Writing it yourself is already studying.</p>`:''}${un&&L.length&&!gl.sel?`<div class="row" style="margin-bottom:14px"><button class="soft" data-a="lRun">Link my words to a website, one by one</button><span class="hint">${L.length-un} of ${L.length} linked</span></div>`:''}
+${L.map(([id,t])=>{const n=Gloss.twins(id).map(Gloss.name);const M=senses(t);return`<div class="term${gl.sel?' pickable':''}" data-t="${esc([t.name,...(t.syn||[]),...M.flatMap(m=>[m.def,m.ex]),...(t.src||[]).map(s=>s.w)].join(' ').toLowerCase())}" data-c="${M.map(m=>inCat(m.x)||'-').join(' ')}">${gl.sel?`<input type="checkbox" data-sel="${id}" ${gl.sel.has(id)?'checked':''} aria-label="Select ${esc(t.name)}">`:''}<div><h3>${esc(t.name)}</h3>${M.map(m=>senseView(t,m)).join('')}${t.syn?.length?`<p class="hint">Same as ${esc(t.syn.join(', '))}</p>`:''}${n.length?`<p class="ne">Never mix up with ${esc(n.join(', '))}</p>`:''}${(t.src||[]).map(srcView).join('')}</div>${gl.sel?'':`<div class="row"><button class="soft" data-a="wEdit" data-k="${id}" aria-label="Edit ${esc(t.name)}">Edit</button><button class="soft" data-a="wDel" data-k="${id}" aria-label="Delete ${esc(t.name)}">Delete</button></div>`}</div>`}).join('')||'<p class="hint">No words yet.</p>'}</section></div></div>`}
+function sift(){const v=$('#gs')?.value.trim().toLowerCase()||'';gl.s=v;const C=D.chapters[gl.c]?under(gl.c):null,all=V.querySelectorAll('[data-t]');let n=0;all.forEach(e=>{const c=e.dataset.c.split(' ').filter(Boolean),ok=e.dataset.t.includes(v)&&(gl.c==='-'?c.includes('-'):!C||c.some(x=>C.includes(x)));e.hidden=!ok;n+=ok});const h=$('#gn');if(h)h.textContent=n===all.length?`Your ${n} words`:`${n} of your ${all.length} words`}
 function tryWords(){const a=$('#gt1'),b=$('#gt2');if(!a)return;gl.a=a.value;gl.b=b.value;$('#go1').innerHTML=chipsOf(gl.a)||'<p class="hint">No word from your glossary here.</p>';$('#go2').innerHTML=chipsOf(gl.b)||'<p class="hint">No word from your glossary here.</p>';
   const A=Gloss.find(gl.a),B=Gloss.find(gl.b),c=Gloss.clash(A,B),o=$('#gout');o.className=c?'warn':'hint';o.textContent=c?`Different: ${c[0].toLowerCase()} and ${c[1].toLowerCase()} must not be mixed up.`:A.size&&A.size===B.size&&[...A].every(x=>B.has(x))?'Same words, so the meaning engine decides how close they are.':'Nothing forbidden here, so the meaning engine decides how close they are.';sift()}
 // saves a word; the words it must not be mixed up with are found, or created without a meaning
@@ -307,14 +337,72 @@ async function saveWord(id,d,twins){id=id||uid();await put('terms',id,{...d,not:
   for(const[k,t]of Object.entries(D.terms))if(k!==id&&(t.not||[]).includes(id)&&!N.includes(k))await put('terms',k,{...t,not:t.not.filter(x=>x!==id)});
   await put('terms',id,{...d,not:N});return id}
 // words coming from a course: a word you already have only gains synonyms
-async function addWords(L){const ids=[];for(const w of L){const k=Gloss.byName(w.name);if(k){const t=D.terms[k],more=w.syn.filter(s=>!Gloss.byName(s));if(more.length||!t.def&&w.def)await put('terms',k,{...t,def:t.def||w.def,syn:[...(t.syn||[]),...more]});ids.push([k,w])}else{const id=uid();await put('terms',id,{name:w.name,def:w.def,syn:w.syn,not:[]});ids.push([id,w])}}
+async function addWords(L,cat=''){const ids=[];for(const w of L){const k=Gloss.byName(w.name);if(k){const t=D.terms[k],more=w.syn.filter(s=>!Gloss.byName(s));if(more.length||!t.def&&w.def||!t.ex&&w.ex)await put('terms',k,{...t,def:t.def||w.def,...(t.ex||!w.ex?{}:{ex:w.ex}),syn:[...(t.syn||[]),...more]});ids.push([k,w])}else{const id=uid();await put('terms',id,{name:w.name,def:w.def,syn:w.syn,not:[],...(cat?{x:cat}:{}),...(w.ex?{ex:w.ex}:{})});ids.push([id,w])}}
   for(const[id,w]of ids){const t=D.terms[id],N=[...new Set([...(t.not||[]),...w.not.map(Gloss.byName).filter(k=>k&&k!==id)])];if(N.length!==(t.not||[]).length)await put('terms',id,{...t,not:N})}}
 const wordActions={
-  wNew:()=>{gl.edit={id:'',d:{name:'',def:'',syn:[]},x:''};lk=newLook('',{});render();scrollTo(0,0);$('#tn').focus()},
+  wNew:()=>{gl.edit={id:'',d:{name:'',def:'',syn:[],x:D.chapters[gl.c]?gl.c:''},x:''};lk=newLook('',{});render();scrollTo(0,0);$('#tn').focus()},
   wEdit:b=>{const k=b.dataset.k;gl.edit={id:k,d:D.terms[k],x:Gloss.twins(k).map(Gloss.name).join('\n')};lk=newLook(k,D.terms[k]);render();scrollTo(0,0)},wOff:()=>{gl.edit=lk=null;render()},
   wSave:async()=>{const L=s=>$(s).value.split('\n').map(x=>x.trim()).filter(Boolean),name=$('#tn').value.trim(),e=gl.edit;if(!name)return toast('Write the word first.');const k=Gloss.byName(name);if(k&&k!==e.id)return toast(`“${D.terms[k].name}” already covers this word. Edit that one.`);
-    const d={name,def:$('#td').value.trim(),syn:L('#ts'),...(lk.src.length?{src:lk.src}:{})},tw=L('#tx');gl.edit=lk=null;gl.s='';await saveWord(e.id,d,tw);render();toast('Saved. Every question uses it now.')},
+    readWord();const w=e.d,more=(w.more||[]).filter(m=>m.def||m.ex),d={name,def:w.def,syn:w.syn,...(w.x?{x:w.x}:{}),...(w.ex?{ex:w.ex}:{}),...(more.length?{more}:{}),...(lk.src.length?{src:lk.src}:{})},tw=L('#tx');gl.edit=lk=null;gl.s='';if(gl.c)gl.c='';await saveWord(e.id,d,tw);render();toast('Saved. Every question uses it now.')},
   wDel:async b=>{const k=b.dataset.k;gl.edit=lk=null;await trash([['terms',k]],'Word');render()}
+};
+
+/* ---------- meanings: a word can have one for each category, with an example ---------- */
+// the first meaning is on the word itself {def, x: category, ex: example}; the others are in "more"
+const senses=t=>[{def:t?.def||'',x:t?.x||'',ex:t?.ex||''},...(t?.more||[])],inCat=x=>D.chapters[x]?x:'';
+const fits=(S,c)=>{for(const k of chain(c).reverse()){const s=S.find(s=>s.x===k);if(s)return s}return S.find(s=>!inCat(s.x))};
+const senseFor=(t,c)=>{const S=senses(t);return fits(S,c)||S[0]};
+// for marking: a single meaning is used everywhere; with several, only the one that fits
+const defFor=(t,c)=>{const S=senses(t);return S.length===1?S[0].def:fits(S,c)?.def||''};
+// the example, with the word in bold
+const exView=(t,ex)=>{if(!ex)return'';const F=[t.name,...(t.syn||[])].map(f=>f.replace('*','')).filter(f=>f.length>1||f===t.name).sort((a,b)=>b.length-a.length).map(f=>f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),m=F.length&&new RegExp(`(?<![\\p{L}\\p{N}])(?:${F.join('|')})(?:s|x)?(?![\\p{L}\\p{N}])`,'iu').exec(ex);return`<p class="ex">${m?esc(ex.slice(0,m.index))+'<b>'+esc(m[0])+'</b>'+esc(ex.slice(m.index+m[0].length)):esc(ex)}</p>`};
+const senseView=(t,m)=>`<div class="sense"><p>${m.def?esc(m.def):'<i>No meaning yet</i>'}${inCat(m.x)?` <span class="tag">${esc(pathOf(m.x))}</span>`:''}</p>${exView(t,m.ex)}</div>`;
+const senseForm=d=>{const S=senses(d);return`${S.map((m,i)=>{const n=i||'';return`<div class="pt" data-sense="${i}"><label for="td${n}">What it means <small>in your own words, one short sentence first</small><textarea id="td${n}" rows="3">${esc(m.def)}</textarea></label><label for="tc${n}">Category<select id="tc${n}"><option value="">Everywhere</option>${opts(m.x)}</select></label><label for="te${n}">Example in context <small>a sentence where you use the word</small><textarea id="te${n}" rows="2">${esc(m.ex)}</textarea></label>${S.length>1?`<button class="soft" data-a="mDel" data-i="${i}">Remove this meaning</button>`:''}</div>`}).join('')}<div><button class="soft" data-a="mNew">Add another meaning</button></div>`};
+// keeps what is typed before the form is drawn again
+function readWord(){const L=s=>$(s).value.split('\n').map(x=>x.trim()).filter(Boolean),S=[...V.querySelectorAll('[data-sense]')].map((_,i)=>{const n=i||'';return{def:$('#td'+n).value.trim(),x:$('#tc'+n).value,ex:$('#te'+n).value.trim()}}),e=gl.edit;e.d={...e.d,name:$('#tn').value.trim(),syn:L('#ts'),...S[0],more:S.slice(1)};e.x=$('#tx').value;keepLook()}
+
+/* ---------- several words at once ---------- */
+const selBar=()=>`<div class="selbar"><b id="selN">${gl.sel.size} selected</b><button class="soft" data-a="selAll">Select all shown</button><select id="gmove" aria-label="Put the selected words in a category"><option value="?">Put in a category</option>${opts()}<option value="">No category</option></select><button class="soft" data-a="selDel">Delete</button><button class="go" data-a="selOff">Done</button></div>`;
+const selCount=()=>{const e=$('#selN');if(e)e.textContent=gl.sel.size+' selected'};
+async function moveWords(x){const L=[...gl.sel].filter(k=>D.terms[k]);if(x==='?')return;if(!L.length){$('#gmove').value='?';return toast('Select some words first.')}for(const k of L){const{x:_,...t}=D.terms[k];await put('terms',k,x?{...t,x}:t)}gl.sel=new Set;render();toast(`${plural(L.length,'word')} ${x?'now in '+D.chapters[x].name:'without a category'}.`)}
+
+/* ---------- definitions read in a document ---------- */
+// how a word you already have is completed: "fill" its empty meaning, "src" keep yours and add the source, "more" add a meaning, "swap" replace yours
+const howFor=x=>{const t=D.terms[x.have];if(!t)return'new';if(!senses(t).some(s=>s.def))return'fill';return senses(t).some(s=>s.x===gl.doc.ctx)||!gl.doc.ctx?'src':'more'};
+async function readDoc(f){const me=gl.doc={name:f.name,msg:'Opening the document.',L:null,ctx:D.chapters[gl.c]?gl.c:chain(ch)[0]||''};gl.sel=null;render();
+  try{const B=await Doc.read(f,m=>{me.msg=m;const e=$('#docmsg');if(e)e.textContent=m});if(gl.doc!==me)return;me.unit=/\.pptx$/i.test(f.name)?'slide':'page';me.text=B.map(b=>b.t).join('\n');me.cut=B.cut;me.L=Doc.defs(B).map(x=>({...x,have:Gloss.byName(x.name)||x.syn.map(Gloss.byName).find(Boolean)||null}));for(const x of me.L){x.how=howFor(x);x.old=!!D.terms[x.have]?.src?.some(s=>s.f&&s.w===f.name&&s.s===x.s);x.on=x.sure&&!x.old}}
+  catch(e){if(gl.doc!==me)return;if(typeof e!=='string')console.error(e);me.err=typeof e==='string'?e:'This document could not be read. Try saving it as a PDF.'}
+  if(view==='words')render()}
+const docOn=()=>gl.doc.L.filter(x=>x.on&&x.name.trim()&&x.def.trim()).length,docCount=()=>{const n=docOn(),e=$('#docn');if(e){e.textContent=`Add ${plural(n,'word')}`;e.disabled=!n}};
+function docRow(x,i){const t=D.terms[x.have],f=k=>`data-df="${k}" data-i="${i}"`;return`<div class="drow"><input type="checkbox" data-dw="${i}" ${x.on?'checked':''} aria-label="Keep ${esc(x.name)}"><div>${x.edit?`<div class="form" style="margin-top:0"><label>Word<input ${f('name')} value="${esc(x.name)}"></label><label>What it means<textarea ${f('def')} class="grow" rows="2">${esc(x.def)}</textarea></label><label>Example in context<textarea ${f('ex')} class="grow" rows="2">${esc(x.ex)}</textarea></label></div>`:`<h3>${esc(x.name)}</h3><p>${esc(x.def)}</p>${exView(x,x.ex)}`}
+<p class="hint">${[x.p?`${gl.doc.unit[0].toUpperCase()+gl.doc.unit.slice(1)} ${x.p}`:'',x.syn.length?'also '+x.syn.map(esc).join(', '):'',x.old?'already added':''].filter(Boolean).join(', ')}</p>${t&&!x.old?`<label class="how">You already have “${esc(t.name)}”<select data-dh="${i}">${(x.how==='fill'?[['fill','Fill in its meaning']]:[['src','Keep my meaning, add this source'],['more','Add this as another meaning'],['swap','Replace my meaning']]).map(([k,n])=>`<option value="${k}" ${k===x.how?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<button class="soft" data-a="dEdit" data-i="${i}">${x.edit?'Done':'Edit'}</button></div></div>`}
+function docView(){const d=gl.doc;if(d.err)return shell(`<h2>${esc(d.name)}</h2><p style="margin:14px 0">${esc(d.err)}</p><div class="row"><button class="go" data-a="docPick">Choose another document</button><button class="soft" data-a="docOff">Back to the glossary</button></div><input type="file" id="docf" accept="${Doc.KINDS}" hidden>`);
+  if(!d.L)return shell(`<h2>${esc(d.name)}</h2><p class="status" id="docmsg" role="status">${esc(d.msg)}</p><div class="row" style="margin-top:14px"><button class="soft" data-a="docOff">Cancel</button></div>`);
+  const S=d.L.map((x,i)=>[x,i]),sure=S.filter(([x])=>x.sure),less=S.filter(([x])=>!x.sure),n=docOn();
+  return shell(`<h2>${d.L.length?`${plural(d.L.length,'definition')} found`:'No definition found'}</h2><p class="hint">In ${esc(d.name)}, read on this device. The document itself is not kept or sent anywhere.${d.cut?' Only the first 600 pages were read.':''}</p>
+${d.L.length?`<label for="dc" style="margin-top:18px">Category of these definitions<select id="dc"><option value="">Everywhere</option>${opts(d.ctx)}</select></label>
+<div style="margin-top:18px">${sure.map(([x,i])=>docRow(x,i)).join('')}</div>${less.length?`<details ${sure.length?'':'open'}><summary>Less certain (${less.length})</summary><div style="margin-left:0">${less.map(([x,i])=>docRow(x,i)).join('')}</div></details>`:''}
+<div class="selbar foot"><button class="go" id="docn" data-a="docAdd" ${n?'':'disabled'}>Add ${plural(n,'word')}</button><button class="soft" data-a="docAll">${S.every(([x])=>x.on||x.old)?'Untick all':'Tick all'}</button><button class="soft" data-a="docOff">Cancel</button></div>`:`<div class="row" style="margin-top:14px"><button class="soft" data-a="docOff">Back to the glossary</button></div>`}
+<details><summary>A definition is missing?</summary><p>The app recognises sentences like “A server is a…”, “Server: a…”, “… is called a server”, tables, and words in bold. For the others, Claude can read the text for you.</p><div class="row" style="margin-top:10px"><button class="soft" data-a="docAsk">Copy the text for Claude</button></div></details>`)}
+const wordsAsk=`Below is the text of a document. List the technical words it defines or explains, for my glossary. For each: "name", "def" (its meaning in one simple sentence, faithful to the text), "syn" (words that mean the same, in French and English), "ex" (one short sentence that uses the word in the context of this text), "not" (names of other words in your list that students mix up with it).
+Reply with only this JSON: {"questions":[],"words":[{"name":"","def":"","syn":[""],"ex":"","not":[""]}]}
+
+The text:
+`;
+const glossActions={
+  mNew:()=>{readWord();gl.edit.d.more.push({def:'',x:'',ex:''});render();$('#td'+gl.edit.d.more.length).focus()},
+  mDel:b=>{readWord();const S=senses(gl.edit.d);S.splice(+b.dataset.i,1);Object.assign(gl.edit.d,S[0],{more:S.slice(1)});render()},
+  selOn:()=>{gl.sel=new Set;render()},selOff:()=>{gl.sel=null;render()},
+  selAll:()=>{const L=[...V.querySelectorAll('[data-sel]')].filter(e=>!e.closest('[data-t]').hidden),all=L.every(e=>e.checked);L.forEach(e=>{e.checked=!all;all?gl.sel.delete(e.dataset.sel):gl.sel.add(e.dataset.sel)});selCount()},
+  selDel:async b=>{const L=[...gl.sel].filter(k=>D.terms[k]);if(!L.length)return toast('Select some words first.');if(!sure(b,`Delete ${plural(L.length,'word')}?`))return;gl.sel=null;await trash(L.map(k=>['terms',k]),plural(L.length,'word'));render()},
+  docPick:()=>$('#docf').click(),docOff:()=>{gl.doc=null;render()},dEdit:b=>{const x=gl.doc.L[b.dataset.i];x.edit=!x.edit;render()},
+  docAll:()=>{const L=gl.doc.L.filter(x=>!x.old),on=!L.every(x=>x.on);L.forEach(x=>x.on=on);render()},
+  docAsk:async()=>{if(await copy(wordsAsk+gl.doc.text.slice(0,120000)))toast('Copied. Paste it in Claude, then bring the answer to “Make questions from your course”, under Questions.')},
+  docAdd:async()=>{const d=gl.doc,L=d.L.filter(x=>x.on&&x.name.trim()&&x.def.trim());gl.doc=null;gl.c=d.ctx;gl.s='';
+    for(const x of L){const src={w:d.name,n:x.p?d.unit+' '+x.p:'',s:x.s,x:d.ctx,f:1},def=x.def.trim(),ex=x.ex.trim(),at={def,x:d.ctx,ex},t=D.terms[x.have]||null,id=t?x.have:uid();
+      if(!t){await put('terms',id,{name:x.name.trim(),syn:x.syn.filter(s=>!Gloss.byName(s)),not:[],...at,src:[src]});continue}
+      const base={...t,src:[...(t.src||[]),src]};await put('terms',id,x.how==='more'?{...base,more:[...(t.more||[]),at]}:x.how==='src'?{...base,...(t.ex||!ex?{}:{ex})}:{...base,def,x:d.ctx||t.x||'',ex:ex||t.ex||''})}
+    render();toast(`${plural(L.length,'word')} added or completed.`)}
 };
 
 /* ---------- definitions on websites ---------- */
@@ -324,14 +412,14 @@ const newLook=(id,t,ctx=chain(ch)[0]||'')=>({id,name:t.name||'',syn:(t.syn||[]).
 const out=(u,h)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
 const where=s=>D.chapters[s.x]?pathOf(s.x):'';
 const srcName=s=>esc(s.w)+(s.n&&s.n.toLowerCase()!==s.w.toLowerCase()?': '+esc(s.n):'');
-const quote=s=>s.s?`<p>${esc(s.s)}</p><p class="hint">Text from ${out(s.u,'Wikipedia')}, ${out('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')}</p>`:'';
-const srcView=s=>{const u=Look.safe(s.u);if(!u)return'';const c=where(s),tag=c?` <span class="hint">in ${esc(c)}</span>`:'';return s.s?`<details class="src"><summary><span>${srcName(s)}${tag}</span></summary>${quote(s)}</details>`:`<p class="src">${out(u,srcName(s)+' ↗')}${tag}</p>`};
+const quote=s=>s.f?`<p>${esc(s.s)}</p>`:s.s?`<p>${esc(s.s)}</p><p class="hint">Text from ${out(s.u,'Wikipedia')}, ${out('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')}</p>`:'';
+const srcView=s=>{const c=where(s),tag=c?` <span class="hint">in ${esc(c)}</span>`:'';if(s.f)return`<details class="src"><summary><span>${srcName(s)}${tag}</span></summary><p>${esc(s.s)}</p></details>`;const u=Look.safe(s.u);if(!u)return'';return s.s?`<details class="src"><summary><span>${srcName(s)}${tag}</span></summary>${quote(s)}</details>`:`<p class="src">${out(u,srcName(s)+' ↗')}${tag}</p>`};
 // the links of the closest category win, then those that apply everywhere, then any other
 const srcFor=(t,c)=>{const L=t?.src||[];for(const k of chain(c).reverse()){const H=L.filter(s=>s.x===k);if(H.length)return H}const E=L.filter(s=>!D.chapters[s.x]);return E.length?E:L};
-const meaningOf=(id,c)=>{const t=D.terms[id];if(!t)return'';const S=srcFor(t,c);return t.def||S.length?`<div class="mean"><b>${esc(t.name)}</b> ${t.def?esc(t.def):''}${S.map(srcView).join('')}</div>`:''};
+const meaningOf=(id,c)=>{const t=D.terms[id];if(!t)return'';const S=srcFor(t,c);const m=senseFor(t,c);return m.def||m.ex||S.length?`<div class="mean"><b>${esc(t.name)}</b> ${esc(m.def)}${exView(t,m.ex)}${S.map(srcView).join('')}</div>`:''};
 function wordsOf(q){const ids=[...new Set(q.pts.flatMap(p=>[...Gloss.find(p.k)]))],h=ids.map(i=>meaningOf(i,q.ch)).join('');return h?`<details><summary>The words of this question</summary>${h}</details>`:''}
 function lookBox(){const l=lk,S=Look.SITES,s=S[l.site],q=l.q;
-  const linked=l.src.map((x,i)=>`<div class="hit"><p>${out(x.u,srcName(x)+' ↗')}</p>${quote(x)}<label>Used in<select data-lx="${i}"><option value="">Everywhere</option>${opts(x.x)}</select></label><div class="row">${x.s&&!l.queue?`<button class="soft" data-a="lUse" data-i="${i}">Use as my meaning</button>`:''}<button class="soft" data-a="lDrop" data-i="${i}">Remove link</button></div></div>`).join('');
+  const linked=l.src.map((x,i)=>`<div class="hit"><p>${x.f?'<b>'+srcName(x)+'</b>':out(x.u,srcName(x)+' ↗')}</p>${quote(x)}<label>Used in<select data-lx="${i}"><option value="">Everywhere</option>${opts(x.x)}</select></label><div class="row">${x.s&&!l.queue?`<button class="soft" data-a="lUse" data-i="${i}">Use as my meaning</button>`:''}<button class="soft" data-a="lDrop" data-i="${i}">Remove link</button></div></div>`).join('');
   const find=s.api?`<div class="row"><input id="lq" value="${esc(q)}" aria-label="Word to look up" placeholder="Word to look up" style="flex:1 1 180px;width:auto"><button class="soft" data-a="lFind">Search</button></div>`:
    `${s.at?`<div class="row"><input id="lq" value="${esc(q)}" aria-label="Word to look up" placeholder="Word to look up" style="flex:1 1 180px;width:auto"><button class="soft" data-a="lOpen">Open ${esc(s.name)} ↗</button></div>`:''}
 <label for="lu">Address of the page <small>${s.list?'choose the page on Britannica, copy its address, and paste it here':s.at?'already filled in; if you end up on another page, paste its address instead':'open the page you like, copy its address, and paste it here'}</small><input id="lu" type="url" inputmode="url" value="${esc(l.u)}" placeholder="https://"></label><div class="row"><button class="soft" data-a="lAdd">Link this page</button></div>`;
@@ -363,16 +451,20 @@ const lookActions={
   lOpen:()=>{keepLook();if(!lk.q)return toast('Write the word first.');const s=Look.SITES[lk.site],u=s.at(lk.q);open(u,'_blank','noopener,noreferrer');if(!s.list)lk.u=u;drawLook()},
   lPick:async b=>{keepLook();const h=lk.hits[b.dataset.i];await addLink({u:h.u,w:Look.SITES[lk.site].name,n:h.n,s:h.s})},
   lAdd:async()=>{keepLook();const u=Look.safe(lk.u);if(!u)return toast('Paste the address of the page first.');await addLink({u,w:Look.site(u),n:Look.title(u)})},
-  lUse:b=>{const m=Look.core(lk.src[b.dataset.i].s),t=$('#td'),had=t.value.trim();t.value=m;t.focus();toast(had&&had!==m?'Put in “What it means”. Cancel keeps your old one.':'Put in “What it means”. Change it to your own words.')},
+  lUse:b=>{const s=lk.src[b.dataset.i],m=Look.core(s.s),j=[...V.querySelectorAll('[data-sense] select')].findIndex(e=>e.value===(s.x||'')),t=$('#td'+(j>0?j:'')),had=t.value.trim();t.value=m;t.focus();toast(had&&had!==m?'Put in “What it means”. Cancel keeps your old one.':'Put in “What it means”. Change it to your own words.')},
   lDrop:async b=>{keepLook();lk.src.splice(+b.dataset.i,1);drawLook()},
   lRun:()=>{const ids=Object.entries(D.terms).filter(([,t])=>!t.src?.length).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(x=>x[0]);if(!ids.length)return;lk={...newLook(ids[0],D.terms[ids[0]]),queue:ids,i:-1,done:0};nextWord()},
   lSkip:()=>{keepLook();nextWord()},lStop:()=>{const n=lk.done;lk=null;render();if(n)toast(`${n} ${n>1?'words':'word'} linked.`)}
 };
 
 /* ---------- actions ---------- */
-const go=v=>{view=v;res=null;qr='';how=false;clearInterval(showHow.t);catEdit=null;render();scrollTo(0,0)};
+const go=(v,push=true)=>{if(push)history.pushState({v,pg},'');view=v;res=null;qr='';how=false;clearInterval(showHow.t);catEdit=null;render();scrollTo(0,0)};
 const warm=()=>{if(needsModel(active()))loadEngine().catch(()=>{})};
-const openQ=id=>{if(!id)return;cur=id;go('ask');warm()};
+const openQ=(id,push=true)=>{if(!id)return;cur=id;go('ask',false);if(push)history.pushState({v:'ask',pg,q:id},'');warm()};
+const openPage=(k,push=true)=>{pg=D.chapters[k]?k:null;if(pg){ch=pg;LS.set('ch',pg)}go('home',push)};
+history.replaceState({v:'home',pg:null},'');
+// the back button of the phone or the browser goes back one page
+addEventListener('popstate',e=>{const s=e.state;if(!s)return;edit=null;offer=null;gl.edit=gl.doc=gl.sel=lk=null;if(s.q&&D.questions[s.q]){pg=D.chapters[s.pg]?s.pg:null;return openQ(s.q,false)}if(s.v==='home'||s.q)return openPage(s.pg,false);pg=D.chapters[s.pg]?s.pg:null;go(s.v,false)});
 const sure=(b,t)=>{if(b.classList.contains('arm'))return true;b.classList.add('arm');b.textContent=t;setTimeout(()=>{if(b.isConnected)render()},4000);return false};
 const step=(m)=>{busy=m;const s=$('#step');if(s)s.textContent=m};
 const keepRun=async d=>{const r=D.run.current,a=[...r.a];a[r.i]=$('#ans').value;await put('run','current',{...r,a,i:r.i+d})};
@@ -386,7 +478,7 @@ async function handIn(){const r=D.run.current;busy='Starting.';render();const at
   res={...g,pct,prev:old.length?Math.max(...old):null,id,ch:r.ch,kind:r.kind,at};
   await put('exams',id,exDoc());for(const x of g.rows)await saveRow(x);await del('run','current');view='done';render();scrollTo(0,0)}
 const exDoc=()=>({ch:res.ch,kind:res.kind,at:res.at,pct:res.pct,rows:res.rows.map(x=>({q:x.id,text:x.text.slice(0,6000),v:x.p.map(p=>p.v)}))});
-async function addCat(parent){const n=$('#newch').value.trim();if(!n)return toast('Write its name first.');const id=uid();await put('chapters',id,{name:n,n:Date.now(),...(parent?{parent}:{})});ch=id;LS.set('ch',id);render()}
+async function addCat(parent){const n=$('#newch').value.trim();if(!n)return toast('Write its name first.');const id=uid();await put('chapters',id,{name:n,n:Date.now(),...(parent?{parent}:{})});if(view!=='home'){ch=id;LS.set('ch',id)}render();toast('Added.')}
 const A={
   link:async()=>{const m=$('#linkmsg');m.textContent='Checking the repository.';try{await BPA.connect($('#repo').value,$('#key').value);render();toast('Connected.')}catch(e){m.textContent=typeof e==='string'?e:'That did not work. Try again.'}},
   unlink:b=>{if(sure(b,'Tap again to stop')){BPA.disconnect();render()}},syncNow:()=>BPA.sync(),
@@ -398,8 +490,8 @@ const A={
     showHow('onbeforeinstallprompt'in window?'wait':'steps')},howOff:()=>showHow(false),
   undo:async()=>{if(!back)return;const L=back;back=null;for(const[c,id,d]of L)await put(c,id,d);$('#toast').hidden=true;render()},
   save:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([BPA.backup()],{type:'application/json'}));a.download='evaluate-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)},
-  ...labActions,...wordActions,...lookActions,...mustActions,
-  go:b=>{edit=null;offer=null;gl.edit=lk=null;go(b.dataset.k)},ch:b=>{const k=b.dataset.k;ch=k===ch&&D.chapters[k].parent?D.chapters[k].parent:k;LS.set('ch',ch);draft=null;catEdit=null;render()},
+  ...labActions,...wordActions,...lookActions,...glossActions,...mustActions,...extraActions,
+  go:b=>{edit=null;offer=null;gl.edit=gl.doc=gl.sel=lk=null;if(b.dataset.k==='home')pg=null;go(b.dataset.k)},pg:b=>{edit=null;openPage(b.dataset.k||null)},pgNew:b=>{ch=pg;view='build';A.edit(b)},ch:b=>{const k=b.dataset.k;ch=k===ch&&D.chapters[k].parent?D.chapters[k].parent:k;LS.set('ch',ch);draft=null;catEdit=null;render()},
   ask:b=>openQ(b.dataset.k),next:()=>openQ(weakest(ch,view==='ask'?cur:null)||cur),again:()=>{res=null;LS.set('d-'+cur,null);render();$('#ans').focus()},
   grade:()=>{const t=$('#ans').value;t.trim()?gradeOne(t):toast('Write something first, even one line.')},giveup:()=>{const r={id:cur,text:$('#ans').value,at:Date.now(),p:D.questions[cur].pts.map(()=>({v:0,s:null}))};res={rows:[r],note:'Read the full answer, then try again in your own words'};saveRow(r);render()},
   did:async b=>{const r=res.rows[b.dataset.n],i=+b.dataset.i,q=D.questions[r.id],t=(r.p[i].said&&r.p[i].s>=.35?r.p[i].said:r.text).slice(0,300);r.p[i].v=1;r.p[i].why='';
@@ -417,15 +509,16 @@ const A={
   saveq:async()=>{readEd();const d=edit.d;d.pts=d.pts.filter(p=>p.k);if(!d.q||!d.pts.length){if(!d.pts.length)d.pts=[{k:'',say:[],trap:[]}];render();return toast('It needs a question and at least one key point.')}await put('questions',edit.id||uid(),{n:Date.now(),...d});edit=null;render();toast('Saved.')},
   delq:async b=>{const i=b.dataset.k;await trash([['questions',i],['results',i]],'Question');edit=null;render()},
   mk:()=>{const t=$('#paste').value;let r,w=[];try{const a=t.indexOf('{'),b=t.indexOf('['),obj=a>=0&&(b<0||a<b);r=JSON.parse(obj?t.slice(a,t.lastIndexOf('}')+1):t.slice(b,t.lastIndexOf(']')+1));if(obj){w=r.words;r=r.questions}}catch{return toast('That does not look complete. Paste Claude’s whole answer.')}
-    const S=x=>String(x||''),L=x=>Array.isArray(x)?x.map(S).filter(Boolean):[];draft=(Array.isArray(r)?r:[]).filter(q=>q?.q&&Array.isArray(q.pts)).map(q=>({q:S(q.q),t:S(q.t),m:S(q.m),pts:q.pts.map(p=>({k:S(p?.k),say:L(p?.say),trap:L(p?.trap),...(L(p?.must).length?{must:L(p.must).filter(w=>Must.has(S(p.k),w))}:{})})).filter(p=>p.k)})).filter(q=>q.pts.length);draft.words=(Array.isArray(w)?w:[]).filter(x=>x?.name).map(x=>({name:S(x.name).trim(),def:S(x.def),syn:L(x.syn),not:L(x.not)}));if(!draft.length&&!draft.words.length){draft=null;return toast('No questions were found in that text.')}render()},
-  cpCourse:async()=>{if(await copy(courseAsk))toast('Copied. Paste it in Claude, then add your chapter.')},cpAns:async()=>{if(await copy(forClaude(res.rows[0])))toast('Copied. Paste it in Claude.')},
-  keep:async()=>{const on=[...V.querySelectorAll('[data-d]')].filter(x=>x.checked).map(x=>+x.dataset.d),L=draft,nw=[...V.querySelectorAll('[data-w]')].filter(x=>x.checked).map(x=>draft.words[x.dataset.w]);busy='Saving';await addWords(nw);let n=Date.now();const home=ch,subs={};for(const k of kids(home))subs[D.chapters[k].name.toLowerCase()]=k;for(const i of on){const{t,...q}=L[i];let c=home;if(t){c=subs[t.toLowerCase()];if(!c){c=subs[t.toLowerCase()]=uid();await put('chapters',c,{name:t,n:n++,parent:home})}}await put('questions',uid(),{ch:c,n:n++,...q})}draft=null;busy='';render();toast(on.length+' questions'+(nw.length?' and '+nw.length+' words':'')+' added.')},toss:()=>{draft=null;render()}
+    const S=x=>String(x||''),L=x=>Array.isArray(x)?x.map(S).filter(Boolean):[];draft=(Array.isArray(r)?r:[]).filter(q=>q?.q&&Array.isArray(q.pts)).map(q=>({q:S(q.q),t:S(q.t),m:S(q.m),pts:q.pts.map(p=>({k:S(p?.k),say:L(p?.say),trap:L(p?.trap),...(L(p?.must).length?{must:L(p.must).filter(w=>Must.has(S(p.k),w))}:{})})).filter(p=>p.k)})).filter(q=>q.pts.length);draft.words=(Array.isArray(w)?w:[]).filter(x=>x?.name).map(x=>({name:S(x.name).trim(),def:S(x.def),syn:L(x.syn),ex:S(x.ex),not:L(x.not)}));if(!draft.length&&!draft.words.length){draft=null;return toast('No questions were found in that text.')}render()},
+  pgAdd:()=>addCat(pg),cpCourse:async()=>{if(await copy(courseAsk))toast('Copied. Paste it in Claude, then add your chapter.')},cpAns:async()=>{if(await copy(forClaude(res.rows[0])))toast('Copied. Paste it in Claude.')},
+  keep:async()=>{const on=[...V.querySelectorAll('[data-d]')].filter(x=>x.checked).map(x=>+x.dataset.d),L=draft,nw=[...V.querySelectorAll('[data-w]')].filter(x=>x.checked).map(x=>draft.words[x.dataset.w]);busy='Saving';await addWords(nw,ch);let n=Date.now();const home=ch,subs={};for(const k of kids(home))subs[D.chapters[k].name.toLowerCase()]=k;for(const i of on){const{t,...q}=L[i];let c=home;if(t){c=subs[t.toLowerCase()];if(!c){c=subs[t.toLowerCase()]=uid();await put('chapters',c,{name:t,n:n++,parent:home})}}await put('questions',uid(),{ch:c,n:n++,...q})}draft=null;busy='';render();toast(on.length+' questions'+(nw.length?' and '+nw.length+' words':'')+' added.')},toss:()=>{draft=null;render()}
 };
 let lock=false;
+document.addEventListener('click',e=>{const r=e.target.closest('.term.pickable');if(r&&!e.target.closest('a,summary,input'))r.querySelector('input').click()});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||lock||b.disabled)return;const f=A[b.dataset.a];if(!f)return;lock=!['grade','mk','fwd'].includes(b.dataset.a);try{await f(b)}catch(x){console.error(x);toast('Something went wrong. Nothing you wrote was lost.')}finally{lock=false}});
 document.addEventListener('toggle',e=>{if(e.target.id==='trial')gl.open=e.target.open},true);
-document.addEventListener('input',e=>{if(lk&&e.target.id==='lq'){const s=Look.SITES[lk.site];if(s.at&&!s.list)$('#lu').value=e.target.value.trim()?s.at(e.target.value.trim()):''}if(e.target.id==='gt1'||e.target.id==='gt2')tryWords();if(e.target.id==='gs')sift();if(edit&&/^[ks]\d+$/.test(e.target.id)){const i=e.target.id.slice(1),k=$('#k'+i).value;$(`[data-chips="${i}"]`).innerHTML=chipsOf(k);if(e.target.id[0]==='k')$(`[data-must="${i}"]`).innerHTML=mustRow({k,must:edit.d.pts[i].must},+i);$(`[data-auto="${i}"]`).innerHTML=autoList({k,say:$('#s'+i).value.split('\n').filter(x=>x.trim())})}if(e.target.id==='ans'&&view==='ask')LS.set('d-'+cur,e.target.value)});
-document.addEventListener('change',async e=>{const t=e.target;if(lk&&t.id==='lc'){keepLook();lk.ctx=t.value;lk.site=siteFor(t.value);lk.hits=null;lk.msg='';return drawLook()}if(lk&&t.dataset.lx){lk.src[t.dataset.lx].x=t.value;return}if(t.dataset.r)return setPart(t);if(t.id==='ownat'){keepText();lb.at=t.value;lb.own=null;lb.all=false;return relab()}if(t.id==='mq'){lb.q=t.value;lb.map=null;return}if(t.id==='restore'&&t.files[0]){try{await BPA.restore(await t.files[0].text());toast('Restored.')}catch(x){toast(typeof x==='string'?x:'That did not work.')}t.value=''}if(t.id==='date'&&ch){await put('chapters',ch,{...D.chapters[ch],exam:t.value});t.blur();render()}if(t.dataset.l){await put('later',t.dataset.l,{...D.later[t.dataset.l],done:t.checked});render()}});
+document.addEventListener('input',e=>{if(e.target.dataset.df){gl.doc.L[e.target.dataset.i][e.target.dataset.df]=e.target.value;return}if(e.target.dataset.xt!=null){xOf(e.target).t=e.target.value;return}if(lk&&e.target.id==='lq'){const s=Look.SITES[lk.site];if(s.at&&!s.list)$('#lu').value=e.target.value.trim()?s.at(e.target.value.trim()):''}if(e.target.id==='gt1'||e.target.id==='gt2')tryWords();if(e.target.id==='gs')sift();if(edit&&/^[ks]\d+$/.test(e.target.id)){const i=e.target.id.slice(1),k=$('#k'+i).value;$(`[data-chips="${i}"]`).innerHTML=chipsOf(k);if(e.target.id[0]==='k')$(`[data-must="${i}"]`).innerHTML=mustRow({k,must:edit.d.pts[i].must},+i);$(`[data-auto="${i}"]`).innerHTML=autoList({k,say:$('#s'+i).value.split('\n').filter(x=>x.trim())})}if(e.target.id==='ans'&&view==='ask')LS.set('d-'+cur,e.target.value)});
+document.addEventListener('change',async e=>{const t=e.target;if(lk&&t.id==='lc'){keepLook();lk.ctx=t.value;lk.site=siteFor(t.value);lk.hits=null;lk.msg='';return drawLook()}if(lk&&t.dataset.lx){lk.src[t.dataset.lx].x=t.value;return}if(t.dataset.r)return setPart(t);if(t.id==='docf'){const f=t.files[0];t.value='';if(f)readDoc(f);return}if(t.id==='gc'){gl.c=t.value;return sift()}if(t.id==='gmove')return moveWords(t.value);if(t.dataset.sel){t.checked?gl.sel.add(t.dataset.sel):gl.sel.delete(t.dataset.sel);return selCount()}if(t.id==='dc'){gl.doc.ctx=t.value;gl.doc.L.forEach(x=>{if(!x.set)x.how=howFor(x)});return render()}if(t.dataset.dw!=null){gl.doc.L[t.dataset.dw].on=t.checked;return docCount()}if(t.dataset.dh!=null){const x=gl.doc.L[t.dataset.dh];x.how=t.value;x.set=true;return}if(t.id==='ownat'){keepText();lb.at=t.value;lb.own=null;lb.all=false;return relab()}if(t.id==='mq'){lb.q=t.value;lb.map=null;return}if(t.id==='restore'&&t.files[0]){try{await BPA.restore(await t.files[0].text());toast('Restored.')}catch(x){toast(typeof x==='string'?x:'That did not work.')}t.value=''}if(t.id==='date'&&ch){await put('chapters',ch,{...D.chapters[ch],exam:t.value});t.blur();render()}if(t.dataset.l){await put('later',t.dataset.l,{...D.later[t.dataset.l],done:t.checked});render()}});
 BPA.onstatus=s=>{const e=$('#st');if(e)e.textContent=s;const n=$('#dot');if(n)n.textContent=s};
 window.onInstallReady=()=>{if(how==='wait')showHow('ready')};addEventListener('appinstalled',()=>{window.installEvent=null;if(how)showHow(false);toast('Evaluate is installed. Look for it among your apps.')});
 // arriving from the QR code: read it, wipe it from the address, then ask

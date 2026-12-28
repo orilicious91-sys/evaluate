@@ -18,10 +18,11 @@ function find(text){let r=seen.get(text);if(r)return r;r=new Set;const W=cut(tex
 function clash(A,B){for(const a of A)if(!B.has(a))for(const b of terms.get(a)?.not||[])if(B.has(b)&&!A.has(b))return[terms.get(a).name,terms.get(b).name];return null}
 // from one key point, writes other ways to say it (synonyms, meaning) and mistakes (forbidden twins)
 const low=s=>s.length>1?s[0].toLowerCase()+s.slice(1):s;
-function grow(k){const ok=[],no=[];for(const id of find(k)){const t=terms.get(id),plain=t.raw.filter(f=>!f.includes('*'));let re=null;
+// pick chooses the meaning that fits the question, for words that have several
+function grow(k,pick){const ok=[],no=[];for(const id of find(k)){const t=terms.get(id),plain=t.raw.filter(f=>!f.includes('*'));let re=null;
     const mine=[...plain].sort((a,b)=>b.length-a.length).find(f=>{re=new RegExp('(?<![\\p{L}\\p{N}])'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\p{N}])','iu');return re.test(k)});if(!mine)continue;
     const put=(L,w)=>L.push(k.replace(re,()=>low(w)));
-    plain.filter(f=>f!==mine).slice(0,3).forEach(w=>put(ok,w));if(t.def){const w=low(t.def.split(/\.(?:\s|$)|[,:;]\s/)[0]);ok.push(k.replace(new RegExp('(?:(?<![\\p{L}])(?:the|an?|la|le|les|une?)\\s+|(?<![\\p{L}])l[’\'])?'+re.source,'iu'),()=>w))}for(const n of t.not)if(terms.has(n))put(no,terms.get(n).name)}
+    plain.filter(f=>f!==mine).slice(0,3).forEach(w=>put(ok,w));const def=pick?pick(id):t.def;if(def){const w=low(def.split(/\.(?:\s|$)|[,:;]\s/)[0]);ok.push(k.replace(new RegExp('(?:(?<![\\p{L}])(?:the|an?|la|le|les|une?)\\s+|(?<![\\p{L}])l[’\'])?'+re.source,'iu'),()=>w))}for(const n of t.not)if(terms.has(n))put(no,terms.get(n).name)}
   return{ok:[...new Set(ok)].slice(0,8),no:[...new Set(no)].slice(0,5)}}
 const byName=n=>{const f=cut(n).join(' ');if(f)for(const t of terms.values())if(t.forms.includes(f))return t.id;return null};
 return{set,find,clash,grow,byName,get size(){return terms.size},get ver(){return ver},name:id=>terms.get(id)?.name,twins:id=>[...(terms.get(id)?.not||[])].filter(n=>terms.has(n))}})();

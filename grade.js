@@ -31,3 +31,10 @@ function score(U,pts,cos){
     if(v<1&&p.T)for(const u of U){const c=!u.whole&&u.T&&Gloss.clash(u.T,p.T);if(c&&mx({v:u.v},p.ok)>=GOT){mix=[...c,u.text];break}}
     let need=null;if(v<1&&!mix&&p.must?.length)for(const u of U){const L=lacks(u,p);if(L.length&&u.raw[i]>=GOT){need=[L[0],u.text];break}}
     return{s:b.s,text:b.text,v,warn:w&&w.text,mix,need}})}
+// what an answer says beyond the key points: sentences far from all of them, mistakes left out. Call it after score().
+function extras(U,R){const n=t=>t.split(/\s+/).length,out=[],G=new Map;for(const u of U)G.has(u.g)?G.get(u.g).push(u):G.set(u.g,[u]);
+  const free=u=>Math.max(...u.raw)<NEAR&&!u.bad&&!R.some(r=>r.mix?.[2]===u.text||r.need?.[1]===u.text)&&!/^(?:i (?:do not|don.?t) know|je ne sais pas|no idea)/i.test(u.text);
+  for(const L of G.values()){const all=L.at(-1),part=L.filter(u=>!u.whole),X=part.filter(free);if(!X.length)continue;
+    if(part.length===1||X.length===part.length&&free(all)){if(n(all.text)>2)out.push(all.text)}else{let end=0;for(const u of X){const s=u.line,i=s.indexOf(u.text,end);if(i<0||n(u.text)<4)continue; // up to the next clause that does say a key point
+      const stop=Math.min(s.length,...part.filter(x=>!X.includes(x)).map(x=>s.indexOf(x.text,i+u.text.length)).filter(j=>j>0));if(i<end)continue;end=stop;out.push(s.slice(i,stop).replace(/[\s,:;(]*(?:and|but|because|so|while|whereas|then|et|mais|car|donc|parce que|alors que|puis)?[\s,:;()]*$/i,''))}}}
+  return[...new Set(out.map(t=>t.replace(/[.!?;\s]+$/,'')).map(t=>t[0].toUpperCase()+t.slice(1)))].slice(0,8)}
