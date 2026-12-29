@@ -57,6 +57,10 @@ async function pdf(buf,tell){const L=await import('./pdf.js');L.GlobalWorkerOpti
       else{cur={x,y,h,runs:[{t:it.str,f:it.fontName}]};lines.push(cur)}
       cur.end=x+it.width;cur.sp=false;cur.eol=it.hasEOL;fonts.set(it.fontName,(fonts.get(it.fontName)||0)+it.str.length)}
     pages.push(lines);pg.cleanup()}
+  // the number printed on a page is often not its place in the file: labels of the PDF, or else the numbers at the edges when they agree
+  let labels=await d.getPageLabels().catch(()=>null);if(!labels){const off=new Map;let seen=0;for(const[i,P]of pages.entries())for(const l of new Set([...P.slice(0,2),...P.slice(-2)])){const m=/^\s*(?:page\s*)?[-–]?\s*(\d{1,4})\s*[-–]?\s*(?:(?:\/|of|sur)\s*\d{1,4})?\s*$/i.exec(l.runs.map(r=>r.t).join(''));if(m){seen++;const k=+m[1]-i-1;off.set(k,(off.get(k)||0)+1);break}}
+    const[k,c]=[...off].sort((a,b)=>b[1]-a[1])[0]||[0,0];if(k&&c>=3&&c>=seen*.7)labels=pages.map((_,i)=>i+1+k>0?String(i+1+k):'')}
+  if(labels&&labels.every((l,i)=>!l||l===String(i+1)))labels=null;
   d.destroy?.();
   const body=[...fonts].sort((a,b)=>b[1]-a[1])[0]?.[0],S=l=>l.runs.map(r=>r.t).join('');
   const sizes=new Map;for(const P of pages)for(const l of P)sizes.set(Math.round(l.h*2)/2,(sizes.get(Math.round(l.h*2)/2)||0)+S(l).length);const base=[...sizes].sort((a,b)=>b[1]-a[1])[0]?.[0]||10;
@@ -76,8 +80,10 @@ async function pdf(buf,tell){const L=await import('./pdf.js');L.GlobalWorkerOpti
       b.runs.push(...l.runs.map(r=>({...r})));b.n++;b.last=s;b.left=Math.min(b.left,l.x);b.right=Math.max(b.right,l.end);prev=l});
     close();
     // a paragraph that goes on over the page
-    if(top&&out[top]){const a=out[top-1],z=out[top];if(!a.cells&&!z.cells&&!a.head&&!z.head&&!/[.!?:;]$/.test(a.t)&&/^\p{Ll}/u.test(z.t)){a.t=/\p{Ll}-$/u.test(a.t)?a.t.slice(0,-1)+z.t:a.t+' '+z.t;out.splice(top,1)}}}
-  return Object.assign(out,{pages:d.numPages,cut:d.numPages>n})}
+    if(top&&out[top]){const a=out[top-1],z=out[top];if(!a.cells&&!z.cells&&!a.head&&!z.head&&!/[.!?:;]$/.test(a.t)&&/^\p{Ll}/u.test(z.t)){const cutAt=/\p{Ll}-$/u.test(a.t);(a.brk||=[]).push({at:a.t.length-(cutAt?1:-1),p:z.p});a.t=cutAt?a.t.slice(0,-1)+z.t:a.t+' '+z.t;out.splice(top,1)}}}
+  return Object.assign(out,{pages:d.numPages,cut:d.numPages>n,labels})}
+// where a sentence of a paragraph starts: a paragraph can go on over several pages
+const pageAt=(b,s)=>{if(!b.brk)return b.p;const i=b.t.indexOf(s.slice(0,40));let p=b.p;if(i>=0)for(const k of b.brk)if(i>=k.at)p=k.p;return p};
 
 const KINDS='.pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,.tsv,.html,.htm';
 async function read(file,tell=()=>{}){if(file.size>MAX)throw'This document is too big to read here.';const x=(/\.([a-z0-9]+)$/i.exec(file.name)||[])[1]?.toLowerCase(),buf=await file.arrayBuffer();let B;
@@ -120,7 +126,7 @@ function fromSentence(s,lead,first,em=[]){let m;s=s.replace(/^((?:(?:In|En|Dans|
   if(m=RE.is.exec(s)){if(POOR.test(m[5])||SUPER.test(m[5]))return null;const art=(m[1]||'').toLowerCase(),the=/\s(?:the|le|la|les|our|your|notre)\s/i.test(m[2]);return{n:m[2],a:m[3],d:m[5],sure:!the&&words(m[5])>3&&(led(m[2])||!!m[3]||/^(?:an?|une?)$/.test(art)||first&&(!art||/^l|^le$|^la$/.test(art)))}}
   return null}
 function defs(B){const out=[],put=(x,b,s)=>{if(!x)return;let n=strip(x.n),a=x.a&&tidy(x.a);if(!a){const m=/^(.+?)\s*\(([^)]{2,60})\)$/.exec(n);if(m)n=strip(m[1]),a=m[2]}if(!a){const m=/^(.{2,40}?)\s(?:or|ou)\s(.{2,40})$/i.exec(n);if(m&&okTerm(strip(m[1]))&&okTerm(strip(m[2])))n=strip(m[1]),a=m[2]}const d=clean(x.d);if(!okTerm(n)||words(d)<2||flat(d)===flat(n)||!prose(d))return;
-    out.push({name:Up(n),def:d,syn:a&&okTerm(strip(a))&&words(a)<7?[strip(a)]:[],s:cap(tidy(s),420),p:b.p,sure:!!x.sure&&words(d)>2})};
+    out.push({name:Up(n),def:d,syn:a&&okTerm(strip(a))&&words(a)<7?[strip(a)]:[],s:cap(tidy(s),420),p:pageAt(b,s),sure:!!x.sure&&words(d)>2,...(x.head?{head:1}:{})})};
   // how often the document writes "word: meaning", or a word in bold and its meaning
   const col=/^(?:[•◦▪●*·–—-]\s*|\d+[.)]\s+)?([^:–—=]{2,60}?)\s*(?::|\s[–—-]|\s=)\s+(\S.+)$/s,pair=b=>{const m=!b.cells&&!b.head&&col.exec(b.t);return m&&okTerm(strip(m[1]))&&words(m[2])>2?m:null},bold=b=>b.lead&&!b.head&&!b.cells&&okTerm(strip(b.lead))&&b.t.startsWith(b.lead)&&/^\s*[\p{L}(]/u.test(b.t.slice(b.lead.length))?b.t.slice(b.lead.length).trim():null;
   const dot=b=>/[.:!?]$/.test(b.lead),BL=B.filter(b=>bold(b)&&/^\p{Lu}/u.test(bold(b))),share=L=>L.length?L.filter(b=>ART1.test(bold(b))).length/L.length:0,free=BL.filter(b=>!dot(b)),run=free.length>4&&share(free)>=.3,dots=share(BL.filter(dot))>=.6;
@@ -128,7 +134,7 @@ function defs(B){const out=[],put=(x,b,s)=>{if(!x)return;let n=strip(x.n),a=x.a&
   const share2=L=>L.filter(b=>prose(b.cells[1]||'')).length/L.length>.7;
   for(const L of rows.values()){const h=L.length>1&&/^(?:terms?|words?|mots?|termes?|names?|noms?|notions?|concepts?|vocab\w*|expression)$/i.test(flat(L[0].cells[0]||'')),good=b=>b.cells.length>1&&okTerm(strip(b.cells[0]))&&words(b.cells[1])>2;if(!h&&!L[0].sure&&L.filter(good).length<Math.max(2,L.length*.6))continue;for(const b of h?L.slice(1):L)if(b.cells.length>1)put({n:b.cells[0],d:b.cells[1],sure:h||L[0].sure||good(b)&&L.length>2&&share2(L)},b,b.cells.slice(0,2).join(': '))}
   // a word alone on its line, its meaning in the next paragraph
-  const solo=B.map((b,i)=>[b,B[i+1]]).filter(([b,x])=>x&&(b.head||b.all)&&!x.head&&!x.all&&!x.cells&&okTerm(strip(b.t))&&words(x.t)>2);if(solo.length>3&&solo.filter(([,x])=>ART1.test(x.t)).length>=solo.length*.4)for(const[b,x]of solo)if(ART1.test(x.t)&&!fromSentence(sentences(x.t)[0],'',true))put({n:b.t,d:x.t,sure:!POOR.test(x.t)},x,b.t+': '+x.t);
+  const solo=B.map((b,i)=>[b,B[i+1]]).filter(([b,x])=>x&&(b.head||b.all)&&!x.head&&!x.all&&!x.cells&&okTerm(strip(b.t))&&words(x.t)>2);if(solo.length>3&&solo.filter(([,x])=>ART1.test(x.t)).length>=solo.length*.4)for(const[b,x]of solo)if(ART1.test(x.t)&&!fromSentence(sentences(x.t)[0],'',true))put({n:b.t,d:x.t,sure:!POOR.test(x.t),head:1},x,b.t+': '+x.t);
   for(const[bi,b]of B.entries()){if(b.cells||b.head)continue;
     let t=b.t,lead=b.lead,def=/^D[eé]finitions?\s*(?:\d[\d.]*)?\s*(?:\(([^)]+)\)|:\s*(?=\p{L}))?\s*[.:–—-]?\s*/iu.exec(t),strong=false;
     if(def&&(def[1]||/\d|:|\.\s*$/.test(def[0]))){t=t.slice(def[0].length);strong=true;lead='';if(def[1]){const x=fromSentence(sentences(t)[0]||'','',true);put({n:def[1],d:x&&flat(strip(x.n))===flat(strip(def[1]))?x.d:t,sure:true},b,b.t);continue}}
@@ -137,11 +143,25 @@ function defs(B){const out=[],put=(x,b,s)=>{if(!x)return;let n=strip(x.n),a=x.a&
     const m=!strong&&pair(b);if(m&&!fromSentence(S[0],lead,true)){const led=lead&&flat(strip(lead)).startsWith(flat(strip(m[1])));put({n:m[1],d:m[2],sure:!!led||words(strip(m[1]))<4&&(ART1.test(m[2])||near(bi))},b,b.t);continue}
     S.forEach((s,i)=>{const x=fromSentence(s,i?'':lead,i===0,b.em);if(x)put({...x,sure:x.sure||strong},b,s)})}
   // one line per word: the surest, then the fullest
-  const by=new Map;for(const x of out){const k=flat(x.name).replace(/s$/,''),o=by.get(k);if(!o||x.sure&&!o.sure||x.sure===o.sure&&words(o.def)<4&&words(x.def)>words(o.def))by.set(k,x)}
+  const by=new Map;for(const x of out){const k=flat(x.name).replace(/s$/,''),o=by.get(k);if(o&&!!o.head!==!!x.head&&(o.head?x:o).sure){if(o.head)by.set(k,x);continue}if(!o||x.sure&&!o.sure||x.sure===o.sure&&words(o.def)<4&&words(x.def)>words(o.def))by.set(k,x)}
   const all=B.filter(b=>!b.cells&&!b.head).flatMap(b=>sentences(b.t).map(s=>({s,p:b.p})));
   return[...by.values()].map(x=>({...x,ex:example(x,all)}))}
 // a sentence of the document where the word is used, not explained
 function example(x,all){const F=[x.name,...x.syn].map(f=>flat(f).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),re=new RegExp(`(?<![\\p{L}\\p{N}])(?:${F.join('|')})(?:s|x|es)?(?![\\p{L}\\p{N}])`,'u'),me=flat(x.s),d=flat(x.def).slice(0,40);
   const H=all.filter(({s})=>{const f=flat(s),n=words(s);return n>4&&n<36&&!s.includes('?')&&/[.!…]["”»)]?$/.test(s)&&re.test(f)&&!me.includes(f)&&!f.includes(d)&&!/^(?:exercise|exercice|question|definition|figure|table|tableau|note|remarque)/.test(f)&&!(fromSentence(s,'',true)&&flat(strip(fromSentence(s,'',true).n))===flat(x.name))});
   return H.length?tidy(H[0].s).replace(/^[•◦▪●*·–—-]\s*/,''):''}
-return{read,defs,KINDS}})();
+/* ---- showing the place in the document ---- */
+// letters and digits only, so that spaces, hyphens at the end of a line and accents do not matter
+const bareOf=c=>c.normalize('NFKD').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[^\p{L}\p{N}]/gu,'');
+// finds a sentence in pieces of text: [{i: piece, a: from, b: to}], the longest beginning of it that is there
+function locate(T,s){let H='';const at=[];T.forEach((t,i)=>{let k=0;for(const c of t){for(const x of bareOf(c)){H+=x;at.push([i,k,k+c.length])}k+=c.length}});let n=[...s].map(bareOf).join(''),j=-1,full=n.length;if(!n)return{R:[],part:0};
+  for(let l=n.length;l>=Math.min(full,18);l=Math.floor(l*.8)){j=H.indexOf(n.slice(0,l));if(j>=0){n=n.slice(0,l);break}}
+  if(j<0&&full>60)for(const from of[.25,.5]){const x=n.slice(Math.floor(full*from));j=H.indexOf(x);if(j>=0){n=x;break}}
+  if(j<0)return{R:[],part:0};const R=[];for(let k=j;k<j+n.length;k++){const[i,a,b]=at[k],l=R.at(-1);if(l&&l.i===i)l.b=b;else R.push({i,a,b})}return{R,part:n.length/full}}
+const isPdf=async f=>/\.pdf$/i.test(f.name||'')||new TextDecoder().decode(await f.slice(0,5).arrayBuffer())==='%PDF-';
+// a PDF opened to look at: its pages are drawn, not only read
+async function openPdf(f){const L=await import('./pdf.js');L.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.js',document.baseURI).href;try{return await L.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,verbosity:0}).promise}catch(e){throw e?.name==='PasswordException'?'This PDF is locked with a password.':'This PDF could not be opened.'}}
+const pageItems=async pg=>(await pg.getTextContent()).items.filter(i=>i.str!==undefined);
+// Word, web and text files have no fixed pages: they are shown in parts of about forty paragraphs, slides one by one
+function partsOf(B){const out=[];if(B.some(b=>b.p)){for(const b of B)(out[b.p-1]||=[]).push(b);for(let i=0;i<out.length;i++)out[i]||=[];return out}for(let i=0;i<B.length;i+=40)out.push(B.slice(i,i+40));return out}
+return{read,defs,KINDS,sentences,pageAt,flat,locate,isPdf,openPdf,pageItems,partsOf}})();

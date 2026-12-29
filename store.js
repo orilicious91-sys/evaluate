@@ -11,7 +11,8 @@ async function load(){const s=(await open()).transaction('docs').objectStore('do
   const[k,v]=await Promise.all([q('getAllKeys'),q('getAll')]);const ch=new Set;k.forEach((p,i)=>{const o=docs.get(p);if(!o||v[i].t>o.t){docs.set(p,v[i]);ch.add(p.split('/')[0])}});ch.forEach(fire);return k.length}
 async function keep(L){const t=(await open()).transaction('docs','readwrite'),s=t.objectStore('docs');for(const[p,v]of L)s.put(v,p);await done(t)}
 const files={async get(k){try{const s=(await open()).transaction('files').objectStore('files');return await new Promise(r=>{const q=s.get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch{return null}},
-  async set(k,v){try{const t=(await open()).transaction('files','readwrite');t.objectStore('files').put(v,k);await done(t)}catch{}}};
+  async set(k,v){try{const t=(await open()).transaction('files','readwrite');t.objectStore('files').put(v,k);await done(t);return true}catch{return false}},
+  async del(k){try{const t=(await open()).transaction('files','readwrite');t.objectStore('files').delete(k);await done(t)}catch{}}};
 /* Topics from the first version become subcategories. Every device works it out the same way, so nothing is doubled. */
 const slug=s=>s.normalize('NFD').replace(/[^A-Za-z0-9]+/g,'-').toLowerCase().replace(/^-|-$/g,'').slice(0,40)||'topic';
 function tidy(){const L=[],set=(p,v)=>{docs.set(p,v);L.push([p,v])};

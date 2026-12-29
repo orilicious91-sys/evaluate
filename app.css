@@ -194,3 +194,16 @@ details>div[style]:has(>.drow){margin-left:0}
 .sec{margin:14px 0 0}.sec>summary{gap:12px}.sec>summary .hint{margin-left:auto;font-weight:400}.sec.l3{margin-left:14px}.sec.l4{margin-left:28px}h3.sec{font-size:16px}.src h4{margin:12px 0 0;font-size:15px}.src>p+p{margin-top:8px}
 .notsaid{list-style:none;padding:0;margin:-2px 0 0;display:grid;gap:2px}.pts .notsaid li{display:block;padding:0;border:0}.pts .notsaid li::before{content:none}
 .sec>.soft,.sec>div>.soft{margin:10px 0 12px}
+
+/* French documents in English */
+.tongue{margin:16px 0 4px;padding:14px 16px;border-radius:8px;background:var(--wash);display:grid;gap:8px;overflow-wrap:anywhere}.tongue .hint:empty{display:none}
+.full{padding:7px 0;overflow-wrap:anywhere;line-height:1.6}.full h3{margin-top:14px}.full .hint{margin-top:2px}.full.wait{color:var(--mut)}
+
+/* a page of a document, and searching in it */
+mark{background:#ffe68a;color:inherit;border-radius:2px}
+.pvbar{margin-top:14px;flex-wrap:nowrap;overflow-x:auto}.pvbar .soft{flex:none}.pvn{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;white-space:nowrap}.pvn input{width:58px;text-align:center;margin:0}#pvset:empty{display:none}
+.pvbox{overflow:auto;border:1px solid var(--line);background:var(--wash);min-height:200px}.pvpage{position:relative;background:#fff}.pvpage canvas{display:block}.pvhit{position:absolute;background:#ffd84d;mix-blend-mode:multiply;border-radius:2px;pointer-events:none}
+.pvtext{background:#fff;padding:18px;overflow-wrap:anywhere;line-height:1.6}.pvtext p+p,.pvtext h3+p{margin-top:10px}.pvtext p+h3{margin-top:22px}
+.dsout{margin-top:10px}.dsout:empty{display:none}.check1{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;font-weight:400;margin:18px 0 0}.check1 input{width:22px;height:22px;margin:1px 0 0;padding:0}
+.drow[hidden]{display:none}
+.pvbar[hidden]{display:none}

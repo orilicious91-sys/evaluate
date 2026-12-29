@@ -42,7 +42,21 @@ A word has one or more meanings, each with its own category and an example sente
 
 ## Definitions in documents
 
-"Read a document" opens a PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV or web page file. It is read on the device and never sent or kept. Only the definitions you tick are added, with the sentence they come from, the page number, and an example found in the document. Scanned pages cannot be read.
+"Read a document" opens a PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV or web page file. It is read on the device and never sent. Only the definitions you tick are added, with the sentence they come from, the page number, and an example found in the document. Scanned pages cannot be read.
+
+## Checking a document
+
+Each definition found in a document has a button that opens its page, with the sentence marked on it. The arrows go to the other pages, and a wrong page can be corrected there. A PDF is drawn as it is. Word, web and text files have no fixed pages, so their text is shown instead, and a PowerPoint file is shown slide by slide. When the number printed on a page is not its place in the file, both are given.
+
+"Search in this document" looks in the definitions and in the whole text, says on which pages a word is, opens them, and can make a definition from a sentence.
+
+When you add words, the document is kept on that device unless you untick the box, so that its pages can be opened later from the glossary. Documents are never synced. On another device, choose the same file once. "Documents on this device", at the end of the glossary, lists and deletes them.
+
+## French documents
+
+When a document is in French, the app says so. You can keep its definitions in French, because answers in both languages are marked, or tap "Translate the definitions". The French word is kept beside the English one. "Read the whole document in English" translates the text paragraph by paragraph, can show the French under it, and can save the result as a web page file.
+
+The translator is the one built into the browser (`translate.js` only calls it). It is a small AI model that runs on the device, so the text is sent nowhere, and it has no part in the marking. Chrome from version 138 and Edge from version 148 have it on a computer, and Chrome from version 161 on most Android phones. The first use downloads a language pack. Without it, the app links to Google Translate, which translates whole files but receives them.
 
 ## How answers are marked, without AI
 
@@ -91,6 +105,7 @@ Sentences found in neither the key points nor the full answer are listed after m
 | `engine.js` | Turns a sentence into 384 numbers that hold its meaning (the embedding) |
 | `reason.js`, `facts.txt` | Compares definitions and gives the mark. `facts.txt` is plain text: you can read it and add to it |
 | `glossary.js` | Your dictionary: finds synonyms, words that must not be mixed up, and writes extra phrases from them |
+| `translate.js` | French to English, with the browser's own translator |
 | `doc.js`, `pdf.js`, `pdf.worker.js` | Read documents and find definitions in them |
 | `look.js` | Definitions on other websites: searches Wikipedia, and builds the links to Merriam-Webster, Britannica, Larousse and Wiktionary |
 | `words.js`, `dict-*.txt`, `gloss-en.txt` | The dictionaries, and what words have to do with each other |
