@@ -11,7 +11,7 @@ const NUM=Object.fromEntries('zero 0,one 1,two 2,three 3,four 4,five 5,six 6,sev
 const PRON=/^(?:it|this|that|they|these|those|he|she|which|il|elle|ils|elles|ce|c|cela|ça|ca|celui|on)$/;
 // brackets and examples illustrate a key point; they are not asked for
 const bare=k=>k.replace(/\([^)]*\)/g,' ').replace(/[,;]?\s*\b(?:such as|for example|for instance|e\.g\.?|par exemple|comme par exemple|tel(?:le)?s? que)\b[^,;.]*/gi,' ').replace(/\s+/g,' ').trim();
-const split=t=>(t.normalize('NFC').replace(/n[’']t\b/g,' n\'t').replace(/cannot/gi,'can not').replace(/[’`]/g,"'").match(/n't|\d+(?:[.,]\d+)*|[\p{L}]+(?:-[\p{L}]+)*|[\p{L}]/giu)||[]);
+const split=t=>(t.normalize('NFC').replace(/n[’']t\b/g,' n\'t').replace(/cannot/gi,'can not').replace(/[’`]/g,"'").match(/n't|[\p{L}]+\d+[\p{L}\d]*|\d+(?:[.,]\d+)*|[\p{L}]+(?:-[\p{L}]+)*|[\p{L}]/giu)||[]);
 const sents=t=>t.split(/(?<=[.!?;])\s+|\n+/).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s));
 const parts=s=>s.split(/\s*[,:;]\s*(?=\S)|\s+(?=(?:and|but|while|whereas|so|because|et|mais|donc|car|tandis que|alors que|parce que)\s)/i).filter(x=>split(x).length>2);
 const terms=new Map;const inGloss=t=>{let r=terms.get(t);if(r)return r;r=Gloss.find(t);if(terms.size>4000)terms.clear();terms.set(t,r);return r};
@@ -127,5 +127,5 @@ function nearest(defs,q,j,A){const X=around(q,j),L=[];for(const d of defs){const
 const core=t=>{const S=sents(t);return S.map(x=>[ideas(x).length,x]).sort((a,b)=>b[0]-a[0])[0]?.[1]||t};
 // does the answer say enough to be a definition at all?
 const full=A=>new Set(A.levels.flat().flatMap(R=>R.all.filter(y=>!y.ghost&&!y.of).map(y=>y.f))).size>=4;
-return{ideas,answer,test,mark,says,beyond,topic,nearest,full,core,bare}})();
+return{ideas,answer,tie,sents,read,negated,test,mark,says,beyond,topic,nearest,full,core,bare}})();
 if(typeof module!=='undefined')module.exports=Ideas;

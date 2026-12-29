@@ -46,19 +46,32 @@ A word has one or more meanings, each with its own category and an example sente
 
 ## How answers are marked, without AI
 
-Each key point is cut into ideas. "A computer that provides services" gives computer, provide, services. The app looks for each idea in one sentence of the answer: the same word, a word the dictionaries tie to it (WordNet for English, a thesaurus for French, a bilingual list), a synonym of your glossary, or a word you accepted before. It also checks for "not", for opposites, for words you must not mix up, and for roles the wrong way round.
+The app always gives a mark first: got it, nearly, or missing. Then it shows its reasons, and "Check it yourself" lets you compare and correct it. Your word is the last one, and it is remembered.
 
-- All ideas found: the point is given, and the app shows which word stood for which idea.
-- Some found, or a doubt: the point is **yours to decide**. You can say that an idea is not needed, that one of your words says it, or count the whole sentence. What you answer is kept with the question.
-- Hardly any found: missing. "I did say this" opens the same choices.
+For a question like "What is a server?", with one key point:
 
-For a question like "What is a server?", an answer that is not the definition of the key point is compared with the definitions of your websites, and you decide if it is another correct one. Rules cannot understand a sentence; they compare words. In tests on questions they had never seen, the points they gave by themselves were right, and they asked about 4 key points in 10.
+1. It gathers several definitions of the word: your key point and the other definitions you accepted, your glossary, the parts of pages you kept, the whole Wikipedia page that fits the key point best, Wiktionary and WordNet. Only the word itself is sent to those websites.
+2. It lays them side by side. What most of them say is essential. What only one says counts less.
+3. It compares your answer with that, through dictionaries and a web of facts (`facts.txt`): "processes requests" is another way to say "provides services", a program is close to a machine. The definition of a word links it to others too.
+4. It checks who does what. "The client provides services to the server" uses all the right words and is still not right.
+
+For other questions, each key point is cut into ideas, and the mark follows how many of them are in your answer.
+
+When it is not sure, it says so. These are rules, not understanding. On an exam written before it was run, 25 of 42 answers got exactly the right mark, 12 were half a mark off and 5 were plainly wrong. It is at its best in computing, where the web of facts is richest.
+
+You can teach it: "Same as" and "Facts about it" in the glossary, other correct definitions in a question, and kept parts of pages all count from the next answer.
 
 Embeddings, which are a small AI model, mark only if you choose one on the Embeddings page.
 
 ## Websites for definitions
 
 Under Questions, "Websites for definitions" sets the websites of a category: as many as you like, from the list or by address. The pages inside use them too, unless they have their own. Wikipedia, Wiktionary and the built-in WordNet are read by the app, Merriam-Webster too with a free key. The other sites do not let apps read them, so the app opens a search on that site, and you paste the sentence or the whole page. A site is contacted when you search, on each word of "Link my words, one by one", and after you answer a "What is" question that the rules could not settle. Only the word is sent, with the name of the category to Wikipedia, never your answer. A definition you accept keeps a link to its page. In the Glossary, a word can also be linked to pages, each for one category or for everywhere. Sentences from Wikipedia and Wiktionary are under CC BY-SA 4.0.
+
+## Reading pages and keeping parts of them
+
+"Read" beside a glossary word, or "Read the whole pages, and keep parts" after a mark, opens every door to a word. Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep. Other websites, like GeeksforGeeks or Britannica, do not let apps read them, so there is a link to each one. You can copy text there and paste it, with its address, to keep it too.
+
+Each kept page is a small file in the `evaluate-pages` folder of your private repository. When you change or delete a page, its older file stays in that folder and is no longer used.
 
 ## Key points
 
@@ -76,6 +89,7 @@ Sentences found in neither the key points nor the full answer are listed after m
 | `app.js` | The screens: exam hall, questions, later list, sync |
 | `store.js` | Saves on the device and syncs with the private repository |
 | `engine.js` | Turns a sentence into 384 numbers that hold its meaning (the embedding) |
+| `reason.js`, `facts.txt` | Compares definitions and gives the mark. `facts.txt` is plain text: you can read it and add to it |
 | `glossary.js` | Your dictionary: finds synonyms, words that must not be mixed up, and writes extra phrases from them |
 | `doc.js`, `pdf.js`, `pdf.worker.js` | Read documents and find definitions in them |
 | `look.js` | Definitions on other websites: searches Wikipedia, and builds the links to Merriam-Webster, Britannica, Larousse and Wiktionary |
@@ -89,4 +103,4 @@ Sentences found in neither the key points nor the full answer are listed after m
 | `starter.json` | The kinematics questions |
 | `sw.js`, `manifest.webmanifest` | Installing and working offline |
 
-To learn how it works, start with `grade.js`, the heart of the app. Then read `FORMULAS` and `parts` near the top of `lab.js`: that is where cosine and the others are computed.
+To learn how it works, start with `facts.txt` and `reason.js`, the heart of the marking. For embeddings, read `grade.js`. Then read `FORMULAS` and `parts` near the top of `lab.js`: that is where cosine and the others are computed.

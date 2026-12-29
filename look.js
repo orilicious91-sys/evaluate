@@ -33,6 +33,19 @@ function safe(u){try{u=String(u||'').trim();if(!/^[a-z][\w+.-]*:/i.test(u))u='ht
 const site=u=>{const h=new URL(u).hostname.replace(/^www\./,'');if(h==='simple.wikipedia.org')return'Simple Wikipedia';for(const k in HOSTS)if(h===k||h.endsWith('.'+k))return HOSTS[k];return h};
 const title=u=>{try{const p=decodeURIComponent(new URL(u).pathname).split('/').filter(x=>x&&!/^\d+$/.test(x)).pop()||'';return p.replace(/[_+-]+/g,' ').slice(0,60)}catch{return''}};
 const cap=(s,n)=>s.length<=n?s:s.slice(0,n).replace(/\s+\S*$/,'')+'…';
+// the text of an article, without what a page of plain text cannot show
+const noTex=t=>t.replace(/(?:\n[^\n]{0,4})*\n?[^\n]*\{\\displaystyle ([^\n]*)\}/g,(m,x)=>' '+x.replace(/\\[a-z]+|[{}]/gi,' ').replace(/\s+/g,' ')+' ');
+const tidy=t=>(/\{\\displaystyle/.test(t||'')?noTex(t):String(t||'')).replace(/[\u2060\u200b\ufeff]/g,'').replace(/\(\s*[;,]?\s*\)/g,'').replace(/[ \t]+/g,' ').replace(/ +([,.;:])/g,'$1').replace(/\n{2,}/g,'\n').trim();
+// a page cut in its parts: [{h: title, l: depth, p: [paragraphs]}]. Lists of links at the end are left out
+const END=/^(?:see also|references?|notes?(?: and references)?|further reading|external links|bibliography|sources?|citations|footnotes|works cited|voir aussi|notes? et références|références?|bibliographie|liens externes|articles connexes|annexes|other websites|related pages)$/i;
+function parts(t){const out=[{h:'',l:1,p:[]}];let skip=0;for(const raw of tidy(t).split('\n')){const x=raw.trim(),m=/^(={2,})\s*(.+?)\s*\1$/.exec(x);if(m){const l=m[1].length;if(skip&&l>skip)continue;skip=END.test(m[2])?l:0;if(!skip)out.push({h:m[2],l,p:[]})}else if(x&&!skip)out.at(-1).p.push(x)}
+  return out.filter((x,i)=>x.p.length||out[i+1]?.l>x.l)}
+const inApp=u=>{try{return/^[a-z-]+\.wikipedia\.org$/.test(new URL(u).hostname)&&/\/wiki\/|[?&]title=/.test(u)}catch{return false}};
+// the whole page, from its address
+async function article(u){const x=new URL(u),t=x.searchParams.get('title')||decodeURIComponent(x.pathname.replace(/^\/wiki\//,''));const r=await get(x.origin+'/w/api.php?'+new URLSearchParams({action:'query',prop:'extracts|info',inprop:'url',explaintext:1,titles:t.replace(/_/g,' '),redirects:1,format:'json',formatversion:2,origin:'*'}),'Wikipedia');
+  const p=(await r?.json())?.query?.pages?.[0];if(!p?.extract)throw'Wikipedia has no page with that name.';return{u:safe(p.fullurl)||u,n:p.title,w:site(u),secs:parts(p.extract)}}
+// text copied from another website, cut in paragraphs
+const pasted=t=>{const L=t.replace(/\r/g,'').split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1);return[{h:'',l:1,p:L.flatMap(x=>x.length>1400?x.match(/(?:[^.!?]+[.!?]+\s*){1,5}|[^.!?]+$/g)||[x]:[x])}]};
 // the first sentence of an article
 function first(t){t=String(t||'').replace(/[\u2060\u200b\ufeff]/g,'').trim().split(/\n+/)[0].replace(/\(\s*[;,]?\s*\)/g,'').replace(/\s+([,.;:])/g,'$1').replace(/\s+/g,' ');
   const re=/[.!?](?=\s+["“«(]?[\p{Lu}\d])/gu;let m,end=t.length;const open=u=>(u.match(/\(/g)||[]).length>(u.match(/\)/g)||[]).length;while(m=re.exec(t))if(!open(t.slice(0,m.index))&&!/(?:^|[\s(])(?:e\.g|i\.e|ca?|cf|vs|st|dr|mr|mrs|etc|p\. ex|\p{L})\.$/iu.test(t.slice(0,m.index+1))){end=m.index+1;break}
@@ -45,10 +58,10 @@ async function ask(api,q){const p=new URLSearchParams({action:'query',generator:
   let r;try{r=await fetch(api+'?'+p,{signal:AbortSignal.timeout?.(12000),credentials:'omit'})}catch{throw navigator.onLine===false?'No internet right now.':'Wikipedia did not answer. Try again.'}
   if(r.status===429)throw'Wikipedia asks to wait a minute.';if(!r.ok)throw'Wikipedia did not answer. Try again.';
   const j=await r.json();if(j.error)throw/ratelimit|maxlag/.test(j.error.code)?'Wikipedia asks to wait a minute.':'Wikipedia could not search for that.';
-  return(j.query?.pages||[]).sort((a,b)=>a.index-b.index).filter(x=>x.pageprops?.disambiguation===undefined&&x.extract&&safe(x.fullurl)).map(x=>({u:x.fullurl,n:x.title,s:first(x.extract)}))}
-// the word alone, then the word with its context: the page of that exact name comes first, then those of the context
+  return(j.query?.pages||[]).sort((a,b)=>a.index-b.index).filter(x=>x.pageprops?.disambiguation===undefined&&x.extract&&safe(x.fullurl)).map(x=>({u:x.fullurl,n:x.title,s:first(x.extract),i:tidy(x.extract)}))}
+// the word alone, and the word with its context: the page of that name comes first, then "Server (computing)", then the others in turn
 async function search(k,word,context){const api=(k.api?k:SITES[k]).api,[a,b]=await Promise.all([ask(api,word),context?ask(api,word+' '+context).catch(()=>[]):[]]);
-  const same=x=>x.n.toLowerCase()===word.toLowerCase(),L=[...a.filter(same),...b,...a],seen=new Set;return L.filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,6)}
+  const w=word.toLowerCase(),A=[...a,...b],same=x=>x.n.toLowerCase()===w,near=x=>x.n.toLowerCase().startsWith(w+' ('),mix=Array.from({length:Math.max(a.length,b.length)},(_,i)=>[b[i],a[i]]).flat().filter(Boolean),L=[...A.filter(same),...A.filter(near),...mix],seen=new Set;return L.filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,8)}
 const get=async(u,name)=>{let r;try{r=await fetch(u,{signal:AbortSignal.timeout?.(12000),credentials:'omit'})}catch{throw navigator.onLine===false?'No internet right now.':name+' did not answer.'}if(r.status===404)return null;if(r.status===429)throw name+' asks to wait a minute.';if(!r.ok)throw name+' did not answer.';return r};
 const plain=h=>{const d=new DOMParser().parseFromString(String(h||''),'text/html');d.querySelectorAll('style,script,.maintenance-line').forEach(x=>x.remove());return d.body.textContent.replace(/\s+/g,' ').trim()};
 async function wiktionary(w){const one=async t=>{const r=await get('https://en.wiktionary.org/api/rest_v1/page/definition/'+enc(t.trim().replace(/ /g,'_')),'Wiktionary');return r?r.json():null};
@@ -74,4 +87,4 @@ function paste(t,w){t=t.trim();const flat=x=>x.toLowerCase().normalize('NFD').re
   for(const x of S)if(re.test(flat(x)))out.push(x);if(!out.length)for(const x of S)if(flat(x).includes(f)&&/\b(?:is|are|means|refers to|est|sont|désigne)\b/i.test(x))out.push(x);return[...new Set(out)].slice(0,8)}
 // "geeksforgeeks.org", or a whole address, becomes a website of yours
 function add(t){const u=safe(t);if(!u)return null;const h=new URL(u).hostname.replace(/^www\./,''),p=Object.entries(SITES).find(([,s])=>s.host===h||s.home&&h===s.home+'.wikipedia.org');if(p)return p[0];const n=site(u);return{h,n:n===h?h:n}}
-return{SITES,DEFAULT,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();
+return{article,parts,pasted,inApp,SITES,DEFAULT,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();

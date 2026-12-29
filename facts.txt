@@ -1,0 +1,82 @@
+# The web of facts of Evaluate. Written by hand; you can read and change it.
+# ~NAME word,word: these words do the same job in a definition
+~GIVE provide,supply,offer,give,deliver,serve,share,grant,host,make available,distribute,hand,allocate,lend,fournir,donner,offrir,rendre,servir,partager,proposer,distribuer
+~ANSWER answer,respond,reply,process,handle,fulfil,fulfill,satisfy,treat,send back,execute,repondre,traiter,satisfaire
+~ASK ask,request,demand,query,call,need,want,order,ask for,send request,demander,reclamer,solliciter
+~USE use,access,receive,get,obtain,consume,rely,retrieve,take,fetch,benefit,connect to,utiliser,recevoir,obtenir,consommer,acceder,profiter
+~SERVICE service,functionality,help,function,task,work,aide,tache,fonctionnalite
+~DATA data,information,file,resource,content,page,web page,document,record,message,packet,traffic,donnee,fichier,ressource,contenu,paquet,trafic,flux
+~REQUEST request,query,demand,call,question,requete,demande
+~RESPONSE response,answer,reply,result,reponse,resultat
+~MACHINE computer,machine,device,hardware,equipment,apparatus,appliance,computer system,ordinateur,appareil,materiel,equipement,dispositif,machine
+~PROGRAM software,program,application,app,code,daemon,software system,system software,logiciel,programme,systeme
+~OTHER client,user,customer,consumer,requester,client station,utilisateur,usager
+~TURN become,turn,change,transform,convert,transition,passage,pass,switch,vaporization,go from,devenir,transformer,changer,passer,convertir
+~UP increase,rise,go up,grow,climb,raise,growth,more expensive,expensive,hausse,augmenter,augmentation,monter
+~DOWN decrease,fall,drop,go down,reduce,reduction,shrink,lose,loss,baisse,diminuer,baisser,perdre,perte
+~SEND send,forward,transmit,pass,direct,route,carry,transport,move,transfer,lead,guide,transmettre,envoyer,acheminer,diriger,transferer
+~LINK connect,link,join,attach,interconnect,tie,relier,connecter,lier,raccorder
+~TALK communicate,exchange,share,talk,discuss,communiquer,echanger
+~CONTROL manage,control,monitor,govern,administer,direct,supervise,operate,coordinate,gerer,controler,administrer,piloter
+~LET let,allow,permit,enable,authorise,authorize,make possible,make work,permettre,autoriser,laisser
+~RUN run,execute,work,launch,operate,function,start,fonctionner,executer,tourner,marcher
+~CHECK filter,check,monitor,control,screen,inspect,examine,decide,block,select,verify,filtrer,controler,verifier,surveiller,bloquer
+~PROTECT protect,defend,secure,guard,shield,safeguard,security,proteger,defendre,securiser
+~HIDE encrypt,encode,scramble,cipher,hide,encipher,secret,unreadable,ciphertext,chiffrer,coder,cacher,illisible,secret
+~READ read,understand,decode,decipher,decrypt,access,readable,lire,comprendre,dechiffrer,decoder
+~ORDER organised,organized,structured,orderly,arranged,sorted,ordered,tidy,systematic,organise,organized,organize,structure,ordonne,classe
+~GROUP collection,set,group,ensemble,assembly,body,store,several,groupe,collection,plusieurs
+~KEEP store,keep,hold,save,contain,record,retain,stocker,garder,conserver,contenir,enregistrer
+~GAS gas,vapour,vapor,gaseous,steam,gas phase,gaz,gazeux,vapeur
+~RULE rule,policy,instruction,criterion,regulation,regle,consigne
+~MAKE produce,make,create,generate,build,form,manufacture,produire,creer,fabriquer,former
+~CAUSE cause,lead,bring about,provoke,trigger,causer,provoquer,entrainer
+~DESCRIBE describe,represent,express,show,tell,give,decrire,representer,exprimer,montrer
+~MEASURE measure,quantify,evaluate,mesurer,quantifier
+~EQUAL equal,be equal,same as,egal,egaler
+# >A = B: saying one is saying the other. The first is the verb, the second what it acts on
+>GIVE SERVICE = ANSWER REQUEST = GIVE DATA = SEND DATA = GIVE RESPONSE = SEND RESPONSE
+~STEP step,instruction,stage,operation,rule,direction,etape,instruction,consigne
+~OPEN open,display,show,visit,browse,consult,view,read,navigate,surf,see,access,ouvrir,afficher,consulter,visiter,naviguer,lire,voir
+~WEBPAGE web page,website,site,web site,page,web,internet,page web,site web
+~KILL kill,destroy,eliminate,fight,eradicate,attack,tuer,detruire,eliminer,combattre
+~ATTRACT attract,pull,draw,bring together,attirer,attraction,tirer
+~REPEL repel,push away,push apart,repulse,repousser,ecarter
+~MASS mass,object,body,matter,masse,objet,corps
+~PAY pay,payment,charge,levy,contribution,payer,verser,paiement,cotisation,prelevement
+~SUM money,amount,sum,fee,argent,somme,montant
+~STATE state,government,authority,public authority,etat,gouvernement,administration
+~BLOCK block,stop,prevent,not let,refuse,bloquer,empecher,arreter
+~FLOWS pass,flow,conduct,go through,circulate,cross,traverser,passer,circuler,conduire
+~ELECTRICITY electricity,electric current,current,electric charge,electrical energy,electricite,courant,courant electrique,charge electrique
+~WRITE write,make,draft,create,propose,ecrire,rediger,elaborer
+~SERIES series,sequence,list,suite,set,succession,procedure,method,recipe,liste,sequence,serie,methode,procede
+~SOLVE solve,resolve,calculate,compute,answer,work out,find,reach,resoudre,calculer,trouver
+~OPPOSE oppose,resist,slow,slow down,hinder,counter,counteract,brake,impede,resistance,opposer,freiner,ralentir,resister
+~FIGHT fight,resist,combat,protect,defend,defence,immunity,immune,immune system,prevent,combattre,lutter,proteger,immunite,resister
+~MOTION movement,motion,slide,sliding,rub,move,glide,mouvement,glissement,deplacement
+~TOUCH contact,touch,rub,against,contact,toucher
+~GOVERN govern,power,rule,reign,authority,government,gouverner,pouvoir,regner,autorite,regime
+~PEOPLE people,citizen,population,public,voter,peuple,citoyen,population
+~ILL disease,illness,infection,sickness,virus,maladie,infection
+~FOOD food,sugar,glucose,nutrient,nourriture,sucre,aliment
+~LIGHT light,sunlight,sun,solar,lumiere,soleil,solaire
+~TRANSLATE translate,convert,turn,transform,compile,traduire,convertir,transformer
+~CODE code,source code,source,program,machine code,instruction,language,langage
+~PREPARE prepare,train,teach,stimulate,preparer,entrainer,stimuler
+~SUBSTANCE substance,product,preparation,medicine,drug,material,produit,preparation,medicament
+~GROWS increase,grow,develop,expand
+~LIVING organism,plant,animal,cell,being,organisme,plante,cellule
+~PRICE price,cost,prix,tarif,cout
+~DEAR expensive,dear,costly,cher,chere
+~BE become,get,grow,devenir
+>ASK SERVICE = SEND REQUEST = USE SERVICE = ASK DATA = GET DATA
+>UP PRICE = BE DEAR
+# <A | B: opposite sides. If X does one to Y, then Y does the other to X
+<GIVE ANSWER | ASK USE
+# nearly the same thing
+=MACHINE PROGRAM
+=SERVICE DATA
+=HIDE READ
+# words so common in definitions that they link nothing
+- a,of,the,or,in,to,and,that,with,an,by,for,as,is,from,having,on,used,who,one,any,not,genus,small,be,which,especially,relating,at,something,being,usually,into,person,s,are,large,flowers,manner,someone,act,its,some,made,two,it,make,white,united,body,states,north,can,leaves,form,people,other,consisting,has,part,family,american,between,than,without,time,water,america,state,long,plant,but,more,order,often,when,yellow,plants,tropical,another,unit,through,like,tree,quality,resembling,language,various,group,cause,red,shaped,use,type,where,system,characterized,out,light,over,place,surface,characteristic,member,up,common,containing,several,trees,have,their,very,position,blood,no,new,all,whose,if,food,perennial,short,high,together,herbs,fruit,found,sometimes,world,after,so,native,number,equal,etc,south,particular,central,action,point,process,head,eastern,shrubs,capable,certain,work,money,property,about,green,lacking,black,been,line,old,area,during,making,disease,sound,such,living,wood,under,back,become,air,name,shrub,only,side,law,widely,southern,skin,brown,liquid,around,set,parts,substance,given,force,move,your,color,northern,western,fish,cultivated,european,edible,spoken,low,same,evergreen,many,hard,each,way,branch,material,military,end,power,e,device,caused,animal,dark,asia,great,marked,related,right,metal,similar,ground,trade,europe
