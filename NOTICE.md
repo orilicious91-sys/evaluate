@@ -7,3 +7,7 @@
 ## PDF reader
 
 `pdf.js` and `pdf.worker.js` are pdf.js 6.5.438 by Mozilla and contributors, unchanged, under the Apache License 2.0 (`pdfjs-license.txt`).
+
+## Dictionaries
+
+`dict-en.txt` and `gloss-en.txt` come from WordNet 3.1 (Princeton University), `dict-fr.txt` from the Dicollecte thesaurus (LGPL 2.1 or later), `dict-enfr.txt` from FreeDict (GPL 2 or later). The full terms are in `dict-licenses.txt`. Definitions read from Wikipedia and Wiktionary are under CC BY-SA 4.0 and keep a link to their page.

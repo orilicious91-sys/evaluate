@@ -65,7 +65,7 @@ async function connect(repo,token){repo=repo.trim().replace(/^https?:\/\/github\
 const disconnect=()=>{cfg=null;clearTimeout(timer);try{localStorage.removeItem(KEY)}catch{}status('Only on this device')};
 const note=async(p,d)=>{const o=docs.get(p);if(!o||o.x)return;const n={d,t:o.t};docs.set(p,n);await keep([[p,n]])}; // sentence vectors: kept here, never sent
 // everything a second device needs, carried in the part of the address that is never sent to a server
-const pass=()=>cfg&&location.origin+location.pathname+'#link='+btoa(JSON.stringify([cfg.repo,cfg.token])).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const readPass=h=>{const m=/^#link=([\w-]+)$/.exec(h);if(!m)return null;try{const[repo,token]=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));return typeof repo==='string'&&/^[\w.-]+\/[\w.-]+$/.test(repo)&&typeof token==='string'?{repo,token}:null}catch{return null}};
+const pass=x=>cfg&&location.origin+location.pathname+'#link='+btoa(JSON.stringify([cfg.repo,cfg.token,...(x?[x]:[])])).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const readPass=h=>{const m=/^#link=([\w-]+)$/.exec(h);if(!m)return null;try{const[repo,token,x]=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));return typeof repo==='string'&&/^[\w.-]+\/[\w.-]+$/.test(repo)&&typeof token==='string'?{repo,token,x}:null}catch{return null}};
 return{db,files,note,pass,readPass,connect,disconnect,sync,ready,get repo(){return cfg?.repo},get state(){return state},set onstatus(f){tell=f},
   backup:()=>JSON.stringify(bundle()),restore:async s=>{let b;try{b=JSON.parse(s)}catch{throw'That is not a backup file.'}try{await merge(b)}catch{throw'That file belongs to another app, so nothing was changed.'}dirty=true;mark(true);soon()}}})();

@@ -1,17 +1,33 @@
-// Definitions on other websites. Wikipedia lets any app read its pages, so its definitions show up here;
-// the other sites are opened in a tab, and only the address you chose is kept.
+// Definitions on websites. Wikipedia, Wiktionary and the built-in dictionary are read directly; Merriam-Webster too, with a free key.
+// The others do not let apps read them: they open in a tab, and you bring back the sentence, or the whole page, with copy and paste.
 const Look=(()=>{
-const enc=encodeURIComponent,W=(h,name,label)=>({name,label,api:`https://${h}.wikipedia.org/w/api.php`,home:h});
+const enc=encodeURIComponent,W=(h,name,label)=>({name,label,api:`https://${h}.wikipedia.org/w/api.php`,home:h,lic:1});
+// a search limited to one website, for sites whose own search cannot be opened from outside
+const within=h=>w=>'https://duckduckgo.com/?q='+enc(`${w} site:${h}`),H=(name,host,f)=>({name,host,at:within(host),list:true,f});
 const SITES={
-  en:W('en','Wikipedia','Wikipedia EN'),
-  simple:W('simple','Simple Wikipedia','Wikipedia easy EN'),
-  fr:W('fr','Wikipédia','Wikipedia FR'),
-  mw:{name:'Merriam-Webster',at:w=>'https://www.merriam-webster.com/dictionary/'+enc(w)},
-  eb:{name:'Britannica',at:w=>'https://www.britannica.com/search?query='+enc(w),list:true}, // opens a list: you choose the page there
-  la:{name:'Larousse',at:w=>'https://www.larousse.fr/dictionnaires/francais/'+enc(w.toLowerCase())},
-  wt:{name:'Wiktionary',at:w=>'https://en.wiktionary.org/wiki/'+enc(w.toLowerCase())},
-  other:{name:'Another site'}};
-const HOSTS={'wikipedia.org':'Wikipedia','merriam-webster.com':'Merriam-Webster','britannica.com':'Britannica','larousse.fr':'Larousse','wiktionary.org':'Wiktionary'};
+  en:{...W('en','Wikipedia','Wikipedia EN'),f:'General'},
+  simple:{...W('simple','Simple Wikipedia','Wikipedia easy EN'),f:'General'},
+  fr:{...W('fr','Wikipédia','Wikipedia FR'),f:'General'},
+  wt:{name:'Wiktionary',label:'Wiktionary EN',read:wiktionary,lic:1,f:'General'},
+  wf:{name:'Wiktionnaire',label:'Wiktionnaire FR',read:wiktionnaire,lic:1,f:'General'},
+  wn:{name:'WordNet',label:'WordNet, built in',read:built,f:'General'},
+  mw:{name:'Merriam-Webster',at:w=>'https://www.merriam-webster.com/dictionary/'+enc(w),read:webster,key:true,f:'General'},
+  eb:{name:'Britannica',at:w=>'https://www.britannica.com/search?query='+enc(w),list:true,f:'General'},
+  la:{name:'Larousse',at:w=>'https://www.larousse.fr/dictionnaires/francais/'+enc(w.toLowerCase()),f:'General'},
+  gfg:H('GeeksforGeeks','geeksforgeeks.org','Computer science'),
+  mdn:H('MDN','developer.mozilla.org','Computer science'),
+  tt:H('TechTerms','techterms.com','Computer science'),
+  mt:H('MathWorld','mathworld.wolfram.com','Maths'),
+  bm:H('Bibm@th','bibmath.net','Maths'),
+  hp:H('HyperPhysics','hyperphysics.phy-astr.gsu.edu','Physics')};
+const DEFAULT=['wn','wt','en'];
+// a saved choice, a short name or a website of yours, becomes a site
+const own=x=>({name:x.n,host:x.h,at:within(x.h),list:true});
+const site_=x=>typeof x==='string'?SITES[x]&&{k:x,...SITES[x]}:x?.h?{k:'h:'+x.h,...own(x)}:null;
+const list=L=>(L||[]).map(site_).filter(Boolean);
+const key={get(){try{return localStorage.getItem('evaluate:webster')||''}catch{return''}},set(v){try{v?localStorage.setItem('evaluate:webster',v):localStorage.removeItem('evaluate:webster')}catch{}}};
+const reads=s=>!!(s.api||s.read&&(!s.key||key.get()));
+const HOSTS={'wikipedia.org':'Wikipedia','merriam-webster.com':'Merriam-Webster','britannica.com':'Britannica','larousse.fr':'Larousse','fr.wiktionary.org':'Wiktionnaire','wiktionary.org':'Wiktionary','geeksforgeeks.org':'GeeksforGeeks','developer.mozilla.org':'MDN','techterms.com':'TechTerms','mathworld.wolfram.com':'MathWorld','bibmath.net':'Bibm@th','hyperphysics.phy-astr.gsu.edu':'HyperPhysics','wordnet.princeton.edu':'WordNet'};
 // only real web addresses can become a link
 function safe(u){try{u=String(u||'').trim();if(!/^[a-z][\w+.-]*:/i.test(u))u='https://'+u;const x=new URL(u);return/^https?:$/.test(x.protocol)&&/\.[a-z]/i.test(x.hostname)&&!x.username?x.href:null}catch{return null}}
 const site=u=>{const h=new URL(u).hostname.replace(/^www\./,'');if(h==='simple.wikipedia.org')return'Simple Wikipedia';for(const k in HOSTS)if(h===k||h.endsWith('.'+k))return HOSTS[k];return h};
@@ -31,6 +47,31 @@ async function ask(api,q){const p=new URLSearchParams({action:'query',generator:
   const j=await r.json();if(j.error)throw/ratelimit|maxlag/.test(j.error.code)?'Wikipedia asks to wait a minute.':'Wikipedia could not search for that.';
   return(j.query?.pages||[]).sort((a,b)=>a.index-b.index).filter(x=>x.pageprops?.disambiguation===undefined&&x.extract&&safe(x.fullurl)).map(x=>({u:x.fullurl,n:x.title,s:first(x.extract)}))}
 // the word alone, then the word with its context: the page of that exact name comes first, then those of the context
-async function search(k,word,context){const api=SITES[k].api,[a,b]=await Promise.all([ask(api,word),context?ask(api,word+' '+context).catch(()=>[]):[]]);
+async function search(k,word,context){const api=(k.api?k:SITES[k]).api,[a,b]=await Promise.all([ask(api,word),context?ask(api,word+' '+context).catch(()=>[]):[]]);
   const same=x=>x.n.toLowerCase()===word.toLowerCase(),L=[...a.filter(same),...b,...a],seen=new Set;return L.filter(x=>!seen.has(x.u)&&seen.add(x.u)).slice(0,6)}
-return{SITES,safe,site,title,first,core,search}})();
+const get=async(u,name)=>{let r;try{r=await fetch(u,{signal:AbortSignal.timeout?.(12000),credentials:'omit'})}catch{throw navigator.onLine===false?'No internet right now.':name+' did not answer.'}if(r.status===404)return null;if(r.status===429)throw name+' asks to wait a minute.';if(!r.ok)throw name+' did not answer.';return r};
+const plain=h=>{const d=new DOMParser().parseFromString(String(h||''),'text/html');d.querySelectorAll('style,script,.maintenance-line').forEach(x=>x.remove());return d.body.textContent.replace(/\s+/g,' ').trim()};
+async function wiktionary(w){const one=async t=>{const r=await get('https://en.wiktionary.org/api/rest_v1/page/definition/'+enc(t.trim().replace(/ /g,'_')),'Wiktionary');return r?r.json():null};
+  const j=await one(w)||(w!==w.toLowerCase()?await one(w.toLowerCase()):null);if(!j)return[];const u='https://en.wiktionary.org/wiki/'+enc(w.trim().replace(/ /g,'_')),out=[];
+  for(const l of['en','fr'])for(const e of j[l]||[])for(const d of e.definitions||[]){const t=plain(d.definition);if(t&&t.length>8&&!/^(?:alternative|obsolete|misspelling|plural of|initialism of|third-person|present participle|simple past)/i.test(t))out.push({u:u+'#'+(l==='en'?'English':'French'),n:w,s:cap(t,420),pos:(e.partOfSpeech||'').toLowerCase()})}
+  return out.slice(0,12)}
+// the French Wiktionary gives its page as text: under each kind of word, one line for the word, then one line per meaning
+async function wiktionnaire(w){const r=await get('https://fr.wiktionary.org/w/api.php?'+new URLSearchParams({action:'query',prop:'extracts',explaintext:1,titles:w.trim().toLowerCase(),redirects:1,format:'json',formatversion:2,origin:'*'}),'Wiktionnaire');const t=(await r?.json())?.query?.pages?.[0]?.extract||'',out=[];
+  const fr=t.split(/^== *(?=[^=])/m).find(x=>/^Français/.test(x))||'';
+  for(const b of fr.split(/^===+ */m).slice(1)){const[h,...L]=b.split('\n');if(!/^(?:Nom|Verbe|Adjectif|Adverbe|Locution)/i.test(h)||/Forme/i.test(h))continue;for(const x of L.slice(1)){const d=x.trim();if(d.length>12&&!/\\|\bpluriel\b|^[«"“]|[»"”]\.?$|—|^\(Pronominal\)$/.test(d)&&/[.]$/.test(d))out.push({u:'https://fr.wiktionary.org/wiki/'+enc(w.trim().toLowerCase()),n:w,s:cap(d,420),pos:h.toLowerCase()})}}
+  return out.slice(0,8)}
+async function built(w){const L=await Words.define(w);return L.map(x=>({u:'https://wordnet.princeton.edu/#'+enc(x.word)+'-'+x.i,n:x.word,s:x.s[0].toUpperCase()+x.s.slice(1),syn:x.syn,pos:x.pos}))}
+async function webster(w){const r=await get('https://www.dictionaryapi.com/api/v3/references/collegiate/json/'+enc(w)+'?key='+enc(key.get()),'Merriam-Webster');const t=await r?.text();let j;try{j=JSON.parse(t)}catch{throw'Merriam-Webster refused your key.'}
+  return(j||[]).filter(e=>e?.shortdef&&e.meta?.id.split(':')[0].toLowerCase()===w.toLowerCase()).flatMap(e=>e.shortdef.map(d=>({u:SITES.mw.at(w),n:w,s:d[0].toUpperCase()+d.slice(1),pos:e.fl||''}))).slice(0,10)}
+// one site, whatever its kind
+const from=async(s,w,context)=>{const L=s.api?await search(s,w,context):await s.read(w);return L.map(h=>({...h,w:s.name,k:s.k}))};
+// all of them at once. A site that fails is named and does not stop the others
+async function all(sites,w,context){const R=sites.filter(reads),bad=[],L=await Promise.all(R.map(s=>from(s,w,context).catch(e=>{bad.push(typeof e==='string'?e:s.name+' did not answer.');return[]})));return{hits:L.flat(),bad}}
+// text copied from any page: a short piece is the definition itself; a whole page is searched for the word
+function paste(t,w){t=t.trim();const flat=x=>x.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');if(t.length<=420&&t.split(/\n+/).filter(x=>x.trim()).length<3)return[t.replace(/\s+/g,' ')];
+  const f=flat(w),out=[],S=t.split(/\n+/).flatMap(l=>l.split(/(?<=[.!?])\s+(?=[\p{Lu}])/u)).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>20&&x.length<420);
+  const re=new RegExp('^(?:(?:an?|the|une?|le|la|les)\\s+|l.)?(?:[\\w-]+\\s+){0,2}'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b[^.]{0,60}?\\b(?:is|are|means|refers to|est|sont|designe|:|-)');
+  for(const x of S)if(re.test(flat(x)))out.push(x);if(!out.length)for(const x of S)if(flat(x).includes(f)&&/\b(?:is|are|means|refers to|est|sont|désigne)\b/i.test(x))out.push(x);return[...new Set(out)].slice(0,8)}
+// "geeksforgeeks.org", or a whole address, becomes a website of yours
+function add(t){const u=safe(t);if(!u)return null;const h=new URL(u).hostname.replace(/^www\./,''),p=Object.entries(SITES).find(([,s])=>s.host===h||s.home&&h===s.home+'.wikipedia.org');if(p)return p[0];const n=site(u);return{h,n:n===h?h:n}}
+return{SITES,DEFAULT,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();

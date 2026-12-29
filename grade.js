@@ -21,8 +21,8 @@ function score(U,pts,cos){
   const mx=(u,L,LT,P)=>L.reduce((m,y,i)=>{const s=cos(u.v,y);return Math.max(m,s>.3&&u.T&&(LT&&Gloss.clash(u.T,LT[i])||P&&Gloss.clash(u.T,P))?.3:s)},-1);
   // without the word it needs, a sentence can never earn the point
   const lacks=(u,p)=>Must.of(p).filter(w=>!Must.has(u.line||u.text,w));
-  // context and additional information (x) earn nothing, and a sentence that says them is not taken for the key point next to them
-  for(const u of U){u.raw=pts.map(p=>mx(u,p.ok,p.okT,p.T));u.s=u.raw.map((s,i)=>lacks(u,pts[i]).length?Math.min(s,.3):s);u.t=pts.map(p=>mx(u,p.no,p.noT));u.x=pts.map(p=>(p.x||[]).map(y=>cos(u.v,y)));u.top=Math.max(...u.s,...u.x.flat());u.trap=Math.max(...u.t);
+  // context and additional information (x) never take a point away; only a sentence that repeats one of these lines almost word for word is not taken for the key point
+  for(const u of U){u.raw=pts.map(p=>mx(u,p.ok,p.okT,p.T));u.s=u.raw.map((s,i)=>lacks(u,pts[i]).length?Math.min(s,.3):s);u.t=pts.map(p=>mx(u,p.no,p.noT));u.x=pts.map(p=>(p.x||[]).map(y=>cos(u.v,y)));const twin=Math.max(-1,...u.x.flat());if(twin>=.93)u.s=u.s.map((s,i)=>u.raw[i]<twin-.1?Math.min(s,.4):s);u.top=Math.max(...u.s);u.trap=Math.max(...u.t);
     u.net=u.s.map((s,i)=>s-Math.max(0,u.t[i]-s+.02)*4);u.bad=u.trap>=.6&&u.trap>u.top-.02}
   return pts.map((p,i)=>{let b={s:0,text:''},w=null;
     for(const u of U){let s=u.net[i];
