@@ -211,3 +211,9 @@ mark{background:#ffe68a;color:inherit;border-radius:2px}
 /* an address for each word */
 .urow{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2.4fr);gap:4px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.urow label{margin:0;font-weight:600}.urow input{margin:0}.urow p{grid-column:2}.urow p:empty{display:none}
 @media(max-width:600px){.urow{grid-template-columns:minmax(0,1fr)}.urow p{grid-column:1}}
+
+/* order of priority */
+.ord{display:flex;align-items:center;justify-content:space-between;gap:12px}.ord>span:first-child{min-width:0;overflow-wrap:anywhere;font-weight:600}.ud{display:flex;flex:none}.ud button{min-width:44px;padding:6px 10px;font-size:18px;line-height:1}.ud button:disabled{opacity:.25}.rank{color:var(--mut)}#sord{display:grid;gap:6px}#sord:empty{display:none}
+
+/* the translation dictionary */
+.pairin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.pairrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.pairrow p{min-width:0}.pairrow [lang=fr]{margin-right:10px}.trnote b{font-weight:600}#trm{min-height:3em}.tongue label small{display:block}.term select[data-tdom]{width:100%;min-width:0}.term:has([data-tdom]){grid-template-columns:minmax(0,1fr) minmax(0,220px)}.term .row:has([data-tdom]){margin:0}@media(max-width:480px){.term:has([data-tdom]){grid-template-columns:minmax(0,1fr)}}

@@ -54,11 +54,34 @@ The list of definitions is never lost by leaving it: "Back to the definitions" i
 
 "Save the document" keeps a document without adding any word from it. "Documents", in the glossary, lists what is saved, saves several files at once, and opens their definitions or their pages at any time. When you add words, the document is saved too unless you untick the box. Documents stay on that device and are never synced. On another device, choose the same file once.
 
+## Questions from a document
+
+"Make questions from a document", under Questions, reads a course and finds its definitions by rules. Each one you tick becomes a word of the glossary and a question, "What is …?" or "Qu'est-ce que … ?", in the language of the document. The sentence of your course is the first source its answers are marked with. Questions like "why" or "what happens if" have to be written by hand.
+
+## No AI agent
+
+Nothing in the app is an AI agent, and nothing calls one. Reading documents, finding definitions, choosing sources and marking all follow rules and dictionaries. Two things use a small AI model on your device, and only when you ask: the embeddings (the Embeddings screen), and the browser's own translator (the "Translate" buttons).
+
 ## French documents
 
 When a document is in French, the app says so. You can keep its definitions in French, because answers in both languages are marked, or tap "Translate the definitions". The French word is kept beside the English one. "Read the whole document in English" translates the text paragraph by paragraph, can show the French under it, and can save the result as a web page file.
 
 The translator is the one built into the browser (`translate.js` only calls it). It is a small AI model that runs on the device, so the text is sent nowhere, and it has no part in the marking. Chrome from version 138 and Edge from version 148 have it on a computer, and Chrome from version 161 on most Android phones. The first use downloads a language pack. Without it, the app links to Google Translate, which translates whole files but receives them.
+
+### The right technical words
+
+A plain translator writes "body" for "corps" and "internal composition law" for "loi de composition interne". So the app has a translation dictionary, in the glossary under "Translations". In order of priority it holds:
+
+1. your own words: the French and English names written on a word of the glossary, and the pairs you correct or add,
+2. the dictionaries you upload: two columns, French and English, in Excel, CSV, Word, PDF or plain text,
+3. the list of the app, `terms-fr-en.txt`: about 1,000 words of maths, physics, computer science and chemistry. It is plain text, so you can read it and add to it,
+4. the web, for a defined word that is in none of them: the links between the French and English Wikipedia, then Wiktionary. Only that word is sent, and what is found is kept.
+
+The same word changes with the subject: "corps" is a field in maths and a body in physics. The app guesses the subject from the words of the document, and you can change it above the definitions.
+
+The name of a defined word is taken straight from the dictionary. For the sentences, the app checks that the right words are there. Where the translator wrote another one, it puts the right one in its place, or translates the sentence again with the right word in it. If a word is still missing, it is written under the sentence.
+
+When you add a word, its other language is filled in for you. An answer in either language counts.
 
 ## How answers are marked, without AI
 
@@ -66,14 +89,17 @@ The app always gives a mark first: got it, nearly, or missing. Then it shows its
 
 For a question like "What is a server?", with one key point:
 
-1. It gathers several definitions of the word: your key point and the other definitions you accepted, your glossary, the parts of pages you kept, the whole Wikipedia page that fits the key point best, Wiktionary and WordNet. Only the word itself is sent to those websites.
-2. It lays them side by side. What most of them say is essential. What only one says counts less.
-3. It compares your answer with that, through dictionaries and a web of facts (`facts.txt`): "processes requests" is another way to say "provides services", a program is close to a machine. The definition of a word links it to others too.
-4. It checks who does what. "The client provides services to the server" uses all the right words and is still not right.
+1. It gathers several definitions of the word and puts them in order of priority: first the sources you chose for the word (web addresses, sentences of your documents, parts of pages you kept), then what the app finds by itself (Wikipedia, Wiktionary, WordNet), and last your own key point. The order can be changed in the word, and for the websites of a category. Only the word itself is sent to websites.
+2. The first source decides what is spoken of. A source that speaks of something else (a server in a restaurant) is set aside, and the result says so. The same happens to a key point that does not match.
+3. It lays the others side by side. What several of them say is essential. What only one says counts a little.
+4. It compares your answer with that, through dictionaries and a web of facts (`facts.txt`): "processes requests" is another way to say "provides services", a program is close to a machine. The definition of a word links it to others too.
+5. It checks who does what. "The client provides services to the server" uses all the right words and is still not right.
+
+When your key point says less than the sources, the result tells you what they add.
 
 For other questions, each key point is cut into ideas, and the mark follows how many of them are in your answer.
 
-When it is not sure, it says so. These are rules, not understanding. On an exam written before it was run, 25 of 42 answers got exactly the right mark, 12 were half a mark off and 5 were plainly wrong. It is at its best in computing, where the web of facts is richest.
+When it is not sure, it says so. These are rules, not understanding. Measured on 159 answers used to tune it, with the sources first: 64 answers in 100 get exactly the right mark, 28 are half a mark off and 8 are plainly wrong. On 77 other answers: 56, 36 and 8. A good key point used to give slightly better marks when it came first, but a poor or wrong one spoiled them. With the sources first, a wrong key point changes little. It is at its best in computing, where the web of facts is richest.
 
 You can teach it: "Same as" and "Facts about it" in the glossary, other correct definitions in a question, and kept parts of pages all count from the next answer.
 
@@ -83,9 +109,11 @@ Embeddings, which are a small AI model, mark only if you choose one on the Embed
 
 Under Questions, "Websites for definitions" sets the websites of a category: as many as you like, from the list or by address. The pages inside use them too, unless they have their own. Wikipedia, Wiktionary and the built-in WordNet are read by the app, Merriam-Webster too with a free key. The other sites do not let apps read them, so the app opens a search on that site, and you paste the sentence or the whole page. A site is contacted when you search, on each word of "Link my words, one by one", and after you answer a "What is" question that the rules could not settle. Only the word is sent, with the name of the category to Wikipedia, never your answer. A definition you accept keeps a link to its page. In the Glossary, a word can also be linked to pages, each for one category or for everywhere. Sentences from Wikipedia and Wiktionary are under CC BY-SA 4.0.
 
-## An address for each word
+## The sources of a word
 
-A word can have the address of the page that explains it best, on any website. Paste it in the word itself, or use "An address for each word" in the glossary to fill them in on one page. A Wikipedia page is then the one your answers are marked with. An app cannot read the other websites, so copy the definition there and paste it under the address to have it count too.
+Each word has a list of sources, in order of priority. Add a web page by its address, or "Add a document": choose the file, then the sentence that defines the word. The arrows move a source up or down, and "Your own words" can be moved too. "An address for each word", in the glossary, fills in the web addresses on one page.
+
+The app reads Wikipedia pages itself. It cannot read the other websites, so copy the definition there and paste it under the address to have it count.
 
 ## Reading pages and keeping parts of them
 
@@ -111,7 +139,7 @@ Sentences found in neither the key points nor the full answer are listed after m
 | `engine.js` | Turns a sentence into 384 numbers that hold its meaning (the embedding) |
 | `reason.js`, `facts.txt` | Compares definitions and gives the mark. `facts.txt` is plain text: you can read it and add to it |
 | `glossary.js` | Your dictionary: finds synonyms, words that must not be mixed up, and writes extra phrases from them |
-| `translate.js` | French to English, with the browser's own translator |
+| `translate.js`, `terms-fr-en.txt` | French to English, with the browser's own translator and the dictionary of technical words |
 | `doc.js`, `pdf.js`, `pdf.worker.js` | Read documents and find definitions in them |
 | `look.js` | Definitions on other websites: searches Wikipedia, and builds the links to the other websites |
 | `words.js`, `dict-*.txt`, `gloss-en.txt` | The dictionaries, and what words have to do with each other |
