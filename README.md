@@ -48,9 +48,11 @@ A word has one or more meanings, each with its own category and an example sente
 
 Each definition found in a document has a button that opens its page, with the sentence marked on it. The arrows go to the other pages, and a wrong page can be corrected there. A PDF is drawn as it is. Word, web and text files have no fixed pages, so their text is shown instead, and a PowerPoint file is shown slide by slide. When the number printed on a page is not its place in the file, both are given.
 
-"Search in this document" looks in the definitions and in the whole text, says on which pages a word is, opens them, and can make a definition from a sentence.
+"Search in this document" has two ranges, and the choice is remembered. "The word being defined" shows only the definitions of that word, and the sentences that may define it. "The whole document" looks everywhere. Both say on which pages a word is, open them, and can make a definition from a sentence.
 
-When you add words, the document is kept on that device unless you untick the box, so that its pages can be opened later from the glossary. Documents are never synced. On another device, choose the same file once. "Documents on this device", at the end of the glossary, lists and deletes them.
+The list of definitions is never lost by leaving it: "Back to the definitions" is always in sight on a page, and the menu, the browser's back button and even a reload bring the list back with its ticks and corrections. It goes away when you close it without saving, or when you open another document.
+
+"Save the document" keeps a document without adding any word from it. "Documents", in the glossary, lists what is saved, saves several files at once, and opens their definitions or their pages at any time. When you add words, the document is saved too unless you untick the box. Documents stay on that device and are never synced. On another device, choose the same file once.
 
 ## French documents
 
@@ -81,9 +83,13 @@ Embeddings, which are a small AI model, mark only if you choose one on the Embed
 
 Under Questions, "Websites for definitions" sets the websites of a category: as many as you like, from the list or by address. The pages inside use them too, unless they have their own. Wikipedia, Wiktionary and the built-in WordNet are read by the app, Merriam-Webster too with a free key. The other sites do not let apps read them, so the app opens a search on that site, and you paste the sentence or the whole page. A site is contacted when you search, on each word of "Link my words, one by one", and after you answer a "What is" question that the rules could not settle. Only the word is sent, with the name of the category to Wikipedia, never your answer. A definition you accept keeps a link to its page. In the Glossary, a word can also be linked to pages, each for one category or for everywhere. Sentences from Wikipedia and Wiktionary are under CC BY-SA 4.0.
 
+## An address for each word
+
+A word can have the address of the page that explains it best, on any website. Paste it in the word itself, or use "An address for each word" in the glossary to fill them in on one page. A Wikipedia page is then the one your answers are marked with. An app cannot read the other websites, so copy the definition there and paste it under the address to have it count too.
+
 ## Reading pages and keeping parts of them
 
-"Read" beside a glossary word, or "Read the whole pages, and keep parts" after a mark, opens every door to a word. Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep. Other websites, like GeeksforGeeks or Britannica, do not let apps read them, so there is a link to each one. You can copy text there and paste it, with its address, to keep it too.
+"Read" beside a glossary word, or "Read the whole pages, and keep parts" after a mark, opens every door to a word. Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep. Other websites, like GeeksforGeeks or Britannica, do not let apps read them, so there is a link to each one. The link opens the website's own page or search. GeeksforGeeks, MathWorld, Bibm@th, HyperPhysics and the websites you add are searched with Google, inside that website only. You can copy text there and paste it, with its address, to keep it too.
 
 Each kept page is a small file in the `evaluate-pages` folder of your private repository. When you change or delete a page, its older file stays in that folder and is no longer used.
 
@@ -107,7 +113,7 @@ Sentences found in neither the key points nor the full answer are listed after m
 | `glossary.js` | Your dictionary: finds synonyms, words that must not be mixed up, and writes extra phrases from them |
 | `translate.js` | French to English, with the browser's own translator |
 | `doc.js`, `pdf.js`, `pdf.worker.js` | Read documents and find definitions in them |
-| `look.js` | Definitions on other websites: searches Wikipedia, and builds the links to Merriam-Webster, Britannica, Larousse and Wiktionary |
+| `look.js` | Definitions on other websites: searches Wikipedia, and builds the links to the other websites |
 | `words.js`, `dict-*.txt`, `gloss-en.txt` | The dictionaries, and what words have to do with each other |
 | `ideas.js` | Cuts key points into ideas and looks for them in an answer |
 | `grade.js` | Compares those numbers with each key point (cosine similarity) |
@@ -119,3 +125,7 @@ Sentences found in neither the key points nor the full answer are listed after m
 | `sw.js`, `manifest.webmanifest` | Installing and working offline |
 
 To learn how it works, start with `facts.txt` and `reason.js`, the heart of the marking. For embeddings, read `grade.js`. Then read `FORMULAS` and `parts` near the top of `lab.js`: that is where cosine and the others are computed.
+
+## The icon on a phone
+
+Android keeps the icon an app was installed with. When the icon changes, Chrome proposes the new one in the menu of the installed app, as "Review app update". Files whose name starts with `logo2` are the older icon and can stay.

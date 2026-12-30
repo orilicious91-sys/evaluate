@@ -3,7 +3,8 @@
 const Look=(()=>{
 const enc=encodeURIComponent,W=(h,name,label)=>({name,label,api:`https://${h}.wikipedia.org/w/api.php`,home:h,lic:1});
 // a search limited to one website, for sites whose own search cannot be opened from outside
-const within=h=>w=>'https://duckduckgo.com/?q='+enc(`${w} site:${h}`),H=(name,host,f)=>({name,host,at:within(host),list:true,f});
+// a website without a search address of its own is searched with Google, inside that website only
+const within=h=>w=>'https://www.google.com/search?q='+enc(`${w} site:${h}`),H=(name,host,f)=>({name,host,at:within(host),list:true,f});
 const SITES={
   en:{...W('en','Wikipedia','Wikipedia EN'),f:'General'},
   simple:{...W('simple','Simple Wikipedia','Wikipedia easy EN'),f:'General'},
@@ -15,8 +16,8 @@ const SITES={
   eb:{name:'Britannica',at:w=>'https://www.britannica.com/search?query='+enc(w),list:true,f:'General'},
   la:{name:'Larousse',at:w=>'https://www.larousse.fr/dictionnaires/francais/'+enc(w.toLowerCase()),f:'General'},
   gfg:H('GeeksforGeeks','geeksforgeeks.org','Computer science'),
-  mdn:H('MDN','developer.mozilla.org','Computer science'),
-  tt:H('TechTerms','techterms.com','Computer science'),
+  mdn:{name:'MDN',host:'developer.mozilla.org',at:w=>'https://developer.mozilla.org/en-US/search?q='+enc(w),list:true,f:'Computer science'},
+  tt:{name:'TechTerms',host:'techterms.com',at:w=>'https://techterms.com/definition/'+enc(w.trim().toLowerCase().replace(/\s+/g,'_')),f:'Computer science'},
   mt:H('MathWorld','mathworld.wolfram.com','Maths'),
   bm:H('Bibm@th','bibmath.net','Maths'),
   hp:H('HyperPhysics','hyperphysics.phy-astr.gsu.edu','Physics')};

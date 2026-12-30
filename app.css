@@ -201,9 +201,13 @@ details>div[style]:has(>.drow){margin-left:0}
 
 /* a page of a document, and searching in it */
 mark{background:#ffe68a;color:inherit;border-radius:2px}
-.pvbar{margin-top:14px;flex-wrap:nowrap;overflow-x:auto}.pvbar .soft{flex:none}.pvn{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;white-space:nowrap}.pvn input{width:58px;text-align:center;margin:0}#pvset:empty{display:none}
+.pvbar{margin-top:14px}.pvnav{display:flex;align-items:center;gap:8px}.pvnav[hidden]{display:none}.pvbar .soft{flex:none}.pvn{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;white-space:nowrap}.pvn input{width:58px;text-align:center;margin:0}#pvset:empty{display:none}
 .pvbox{overflow:auto;border:1px solid var(--line);background:var(--wash);min-height:200px}.pvpage{position:relative;background:#fff}.pvpage canvas{display:block}.pvhit{position:absolute;background:#ffd84d;mix-blend-mode:multiply;border-radius:2px;pointer-events:none}
 .pvtext{background:#fff;padding:18px;overflow-wrap:anywhere;line-height:1.6}.pvtext p+p,.pvtext h3+p{margin-top:10px}.pvtext p+h3{margin-top:22px}
 .dsout{margin-top:10px}.dsout:empty{display:none}.check1{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;font-weight:400;margin:18px 0 0}.check1 input{width:22px;height:22px;margin:1px 0 0;padding:0}
 .drow[hidden]{display:none}
-.pvbar[hidden]{display:none}
+.pvbar [hidden]{display:none}.check1[hidden]{display:none}
+
+/* an address for each word */
+.urow{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2.4fr);gap:4px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.urow label{margin:0;font-weight:600}.urow input{margin:0}.urow p{grid-column:2}.urow p:empty{display:none}
+@media(max-width:600px){.urow{grid-template-columns:minmax(0,1fr)}.urow p{grid-column:1}}

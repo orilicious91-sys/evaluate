@@ -164,4 +164,6 @@ async function openPdf(f){const L=await import('./pdf.js');L.GlobalWorkerOptions
 const pageItems=async pg=>(await pg.getTextContent()).items.filter(i=>i.str!==undefined);
 // Word, web and text files have no fixed pages: they are shown in parts of about forty paragraphs, slides one by one
 function partsOf(B){const out=[];if(B.some(b=>b.p)){for(const b of B)(out[b.p-1]||=[]).push(b);for(let i=0;i<out.length;i++)out[i]||=[];return out}for(let i=0;i<B.length;i+=40)out.push(B.slice(i,i+40));return out}
-return{read,defs,KINDS,sentences,pageAt,flat,locate,isPdf,openPdf,pageItems,partsOf}})();
+// changes when definitions are found in another way, so that a saved list is made again
+const V=1;
+return{V,read,defs,KINDS,sentences,pageAt,flat,locate,isPdf,openPdf,pageItems,partsOf}})();
