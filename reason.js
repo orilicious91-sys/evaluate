@@ -101,7 +101,9 @@ function judge(E,text,topic){const A=Ideas.answer(text),Rs=[...A.levels[1].lengt
   // the right kind of thing and nothing more, when the sources say more
   const bare=E.need.some(c=>c.solo!==undefined)&&miss.length&&got.every(x=>x.cl.kind||x.cr<.6)&&!page;
   let v=wrong?0:score>=.62&&!all&&!lost&&!half&&!bare?1:score>=(other?.44:.36)||kind?.t&&kind.t.c<=1.8&&score>=.15&&!other&&!odd?.5:0;if(v===1&&kind&&!kind.t&&Gs.length&&!got.some(y=>y.cl.kind&&y.cr>=.85)){v=.5;why.push(['kind',kind.g,Gs[0]])}if(other&&!v)why.push(['other',other]);if(all&&v)why.push(['all',all]);
-  return{v:E.need.length?v:1,score,got,miss,why,wrong,kind,A,page,pol:E.pol,rule:fm&&frame&&fm.name!==frame.name?{mine:fm,theirs:frame}:null}}
+  // words of the answer that nothing in the definitions explains, and what kind of idea is missing: this is what a question is made of
+  const lone=W.filter(x=>!x.of&&!x.stop&&!DULL.test(x.f)&&x!==g0&&x!==kind?.g&&x!==other&&!tied(x)&&!got.some(y=>y.x===x));
+  return{v:E.need.length?v:1,score,got,miss,why,wrong,kind,A,page,other,lone,bare,g0,pol:E.pol,rule:fm&&frame&&fm.name!==frame.name?{mine:fm,theirs:frame}:null}}
 /* ---- do two definitions speak of the same thing? ---- */
 // the share of the ideas of one that the other has too. For the same word it is nearly always over .4, for two different things under .3
 const APART=.3,memoA=new Map;
@@ -119,8 +121,20 @@ function mark(q,text,src=[],own){const M=Ideas.mark(q,text),w=Ideas.topic(q.q),d
       top=lead&&(own?.lead&&own.n>=Math.max(...src.map(s=>s.lead?s.n:0))?{t:p.k,w:'your key point'}:all.filter(s=>s.lead&&s.n).sort((a,b)=>b.n-a.n)[0]),off=lead?all.filter(s=>s.lead&&s.n&&s!==top&&agree(top.t,s.t,topic)<APART):[],rest=all.filter(s=>!off.some(y=>y===s||y.w===s.w&&y.u===s.u&&!(top.w===s.w&&top.u===s.u))),kOff=k=>lead&&top.t!==k&&agree(top.t,k,topic)<APART,L=[p.k,...(p.say||[])].slice(0,9).map((k,i)=>{const x=judge(essence([{t:k,w:i?p.from?.[k.toLowerCase().replace(/[\s.]+$/,'')]?.w||'an accepted definition':'your key point',n:lead?kOff(k)?0:own?.n||F.key:2,p:o,...(lead&&own?.lead?{lead:true}:{})},...rest],topic),text,topic);x.k=k;return x}).sort((a,b)=>b.v-a.v||b.score-a.score),x=L[0];
     let v=x.v;if(m.v==='got'&&!x.wrong&&!lead)v=1;const edge=Math.min(Math.abs(x.score-.62),Math.abs(x.score-.36));
     return{...m,v,st:m.v,x,...(lead?{first:top.w,apart:off.map(s=>s.w),kOff:kOff(p.k)}:{}),sure:(!!x.wrong||m.v==='got'||edge>.08)&&!(lead&&kOff(p.k)),said:text_||text}})}
+/* ---- a good examiner asks before marking ---- */
+// When the answer is neither right nor clearly wrong, the program says what it did not understand, or which kind of idea it misses.
+// It never says the idea itself. p: the marks of the key points, extra: the sentences found in no key point. Gives {k, w} or null
+function doubt(p,extra=[],asked=[]){const did=(k,w='')=>asked.some(a=>a.k===k&&flat(a.w||'')===flat(w)),q=(k,w)=>did(k,w)?null:{k,...(w?{w}:{})};if(!p.length||p.every(x=>x.v===1))return null;
+  if(p.length>1||!p[0].x){if(p.some(x=>x.trap||x.st==='swap'||x.st==='opposite'))return null;const t=extra.map(x=>x.t).find(t=>!did('say',t));return t&&p.some(x=>x.v<1)?q('say',t):null}
+  const x=p[0].x;if(x.wrong||p[0].trap||x.why.some(y=>y[0]==='kind'))return null;const act=x.miss.find(m=>m.cl.act&&!m.cl.solo)||x.miss.find(m=>m.cl.act),kind=!x.g0&&x.miss.some(m=>m.cl.kind);
+  return(x.other&&q('word',x.other.t))||(act&&!x.got.some(g=>g.cl.act&&g.cr>=.6&&g.cl.n>=.3)&&q('does'))||x.lone.map(w=>q('word',w.t)).find(Boolean)||(kind&&q('kind'))||(x.bare&&x.got.length&&q('sort'))||(x.miss.length?q('more'):null)}
+// the mark after a reply. a: the first answer, b: both together, o: the reply alone. A reply can say it all by itself.
+// Together they are right only when one of them already had a good part of it: two wrong halves do not make a right answer
+function joined(a,b,o){return b.map((y,j)=>{const x=a[j],z=o[j];if(!y.x)return y.trap||y.v>=x.v||/swap|opposite/.test(y.st)?y:x;if(y.x.wrong||z.x?.wrong)return{...y,v:Math.min(.5,y.v)};if(z.v===1)return z;
+  const best=Math.max(x.best??x.x?.score??0,z.x?.score||0),adds=z.x&&!z.x.other&&!z.x.why.some(w=>w[0]==='kind')&&z.x.got.length&&y.x.score>(x.x?.score||0)+.01;
+  if(y.v===1&&!(x.v===1||best>=.35&&adds))return{...y,best,v:.5};return y.v>=x.v?{...y,best}:{...x,best}})}
 // does one of the pages say this too?
 function backs(t,src,w){const topic=new Set(flat(w||'').split(/[^a-z0-9]+/)),W=Ideas.read(Ideas.bare(t),Words.isFr(t)).all.filter(x=>!x.ghost&&!x.of&&!x.stop&&!topic.has(x.f)&&!DULL.test(x.f));if(W.length<2)return null;let b=null;
   for(const s of src){const R=Ideas.read(Ideas.bare(s.t),Words.isFr(s.t)),hit=W.filter(x=>R.all.some(y=>!y.ghost&&(y.f===x.f||(Ideas.tie({x:y,f:y.f,eq:[]},x)?.c??9)<=1))),p=hit.length/W.length;if(hit.length>=2&&p>=.75&&(!b||p>b.p))b={p,...s}}return b}
-return{F,load,mark,backs,tie,classes,side,genus,acts,essence,judge,get up(){return ok},parse}})();
+return{F,load,mark,doubt,joined,backs,tie,classes,side,genus,acts,essence,judge,get up(){return ok},parse}})();
 if(typeof module!=='undefined')module.exports=Reason;

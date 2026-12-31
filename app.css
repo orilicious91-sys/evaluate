@@ -217,3 +217,8 @@ mark{background:#ffe68a;color:inherit;border-radius:2px}
 
 /* the translation dictionary */
 .pairin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.pairrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.pairrow p{min-width:0}.pairrow [lang=fr]{margin-right:10px}.trnote b{font-weight:600}#trm{min-height:3em}.tongue label small{display:block}.term select[data-tdom]{width:100%;min-width:0}.term:has([data-tdom]){grid-template-columns:minmax(0,1fr) minmax(0,220px)}.term .row:has([data-tdom]){margin:0}@media(max-width:480px){.term:has([data-tdom]){grid-template-columns:minmax(0,1fr)}}
+/* lists with a box for each line, and one for all */
+.allrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:4px 0 12px}.allbox{display:flex;align-items:center;gap:14px;margin:0;min-height:44px;cursor:pointer;font-weight:400}.allbox input,.tickrow>input{width:22px;height:22px;margin:0;padding:0;flex:none}.allrow .soft{margin-left:auto}.allrow .go{margin-left:auto}.allrow .go+.soft{margin-left:0}
+.tickrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;border-top:1px solid var(--line);padding:12px 0}.tickrow>input{margin-top:7px;cursor:pointer}.tickrow .hit{border:0;padding:0}.tickrow .src{margin:0}.tickrow:has(>input:checked){background:var(--wash);box-shadow:-10px 0 0 var(--wash),10px 0 0 var(--wash)}
+/* asked to be more precise */
+.asked{margin:18px 0 0;display:grid;gap:8px}.asked.now{margin-bottom:12px}.asked q{white-space:pre-line}

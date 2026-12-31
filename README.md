@@ -115,9 +115,17 @@ Each word has a list of sources, in order of priority. Add a web page by its add
 
 The app reads Wikipedia pages itself. It cannot read the other websites, so copy the definition there and paste it under the address to have it count.
 
+## When an answer is not clear
+
+Like in an oral exam, the app can ask you to be more precise before it marks: when a word of your answer is linked to nothing it knows ("What do you mean by it?"), or when a kind of idea is missing ("What does it do?"). It never says the missing idea. It asks twice at most, your reply is marked together with your answer, and "Mark it as it is" skips the question. A clear mistake is marked at once. An exam does not ask: its answers are marked together at the end.
+
+There is no AI in this. The rules are in `doubt` and `joined`, in `reason.js`. A box under the answer turns it off.
+
 ## Reading pages and keeping parts of them
 
-"Read" beside a glossary word, or "Read the whole pages, and keep parts" after a mark, opens every door to a word. Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep. Other websites, like GeeksforGeeks or Britannica, do not let apps read them, so there is a link to each one. The link opens the website's own page or search. GeeksforGeeks, MathWorld, Bibm@th, HyperPhysics and the websites you add are searched with Google, inside that website only. You can copy text there and paste it, with its address, to keep it too.
+"Read" beside a glossary word, or "Read pages, and keep parts" after a mark, opens the pages of a word. The list "Read here" is empty until you add something: with "Find pages", which searches your websites and adds only what you tick, or with an address. "Select all" ticks the whole list, and "Delete" removes what is ticked, with the source that the page gave to the word. A page counts in the marking only once you have ticked parts of it: nothing is ticked in advance.
+
+Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep, or all of them. Other websites, like GeeksforGeeks or Britannica, do not let apps read them, so there is a link to each one. The link opens the website's own page or search. GeeksforGeeks, MathWorld, Bibm@th, HyperPhysics and the websites you add are searched with Google, inside that website only. You can copy text there and paste it, with its address, to keep it too.
 
 Each kept page is a small file in the `evaluate-pages` folder of your private repository. When you change or delete a page, its older file stays in that folder and is no longer used.
 
