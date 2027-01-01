@@ -11,3 +11,5 @@
 ## Dictionaries
 
 `dict-en.txt` and `gloss-en.txt` come from WordNet 3.1 (Princeton University), `dict-fr.txt` from the Dicollecte thesaurus (LGPL 2.1 or later), `dict-enfr.txt` from FreeDict (GPL 2 or later). The full terms are in `dict-licenses.txt`. `terms-fr-en.txt` was written for this app. Definitions read from Wikipedia and Wiktionary are under CC BY-SA 4.0 and keep a link to their page.
+
+`three.js` holds parts of three.js 0.188.0, three-mesh-bvh 0.10.1 and meshoptimizer 1.3.0, all under the MIT License. The full terms are in `three-license.txt`.

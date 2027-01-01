@@ -36,6 +36,41 @@ All GitHub Pages sites of one account share the same browser storage, so apps th
 
 Exam is a list of pages. Each category is a page, and a subcategory is a page inside it. The back button goes back one page.
 
+## Spaces
+
+A space is an empty universe in three dimensions. Nothing is built in: you put in it what you want, decide how things act on each other, and compare what you built with a 3D file. No AI is used, only geometry and calculation. Each space belongs to a category, and is kept and synced like the rest.
+
+**Things.** Add a ball, a box, a tube, a cone, a ring, clay or a label. Tap a thing to choose it, then pull it: up and down lifts it, any other way slides it. Its place, size, turn and colour can also be written.
+
+**Clay.** Press Sculpt, then draw on the clay: Pull, Push, Smooth, Drag, Flatten, Paint. "Same all around" works like a potter's wheel. "Mirror" does the same on the other side.
+
+**Files.** "Open a 3D or HTML file" reads .glb, .gltf, .obj, .stl and .ply. Choose a file together with the pictures, .bin or .mtl files it needs. Its parts keep their names. A heavy file is made lighter, to about 36,000 triangles. An HTML page opens in a closed box that cannot see the app or your key; "Take its 3D objects" brings its shapes into the space if it was made with three.js. Files packed with Draco cannot be read.
+
+**Axes, arrows, numbers.** Draw lines, circles and arrows above the space. A number has a slider.
+
+**Rules.** One rule on each line:
+
+- `moon.pos = earth.pos + rotate((3, 0, 0), t)`: a thing follows others, or the time t
+- `ball.colour = if(touch(ball, box), red, green)`: changes with what happens
+- `each one: one.acc = (0, 0, -9.8)`: a law for every thing
+- `each one, other: one.acc = other.mass (other.pos - one.pos) / dist(one, other)^3`: a law between every two things; the pushes add up
+- `when touch(ball, ground): ball.colour = red; score = score + 1`: happens once, each time it becomes true
+- `w = u + v`, `S = span(u, v)`, `f(v) = (v.x + v.y, v.y, v.z)`: arrows, spans and functions
+- `u + v = v + u`: says something. "Is it always true?" tries 400 random cases. This is evidence, not a proof
+
+A thing has `pos`, `size`, `width`, `depth`, `height`, `turn`, `colour`, `seen`, `vel` and `acc`. Give it others, like `apple.mass = 3`. `bounce` is the speed it keeps when it meets something solid. "Solid" and "Nothing can move it" are ticks on each thing. Things do not spin when they hit each other, and `touch` and "solid" treat a hollow shape as if it were filled.
+
+**Compare.** Tick what is yours and what the model is: whole things, or parts of them. Choose what to line up first: the place, the size, the best turn. Then write your criteria:
+
+- `far(mine, model) < 5%`, `farthest(mine, model) < 15%`: the distance between the surfaces, as a part of the size of the model
+- `overlap(mine, model) > 80%`: the volume they share
+- `mine.height / mine.width = model.height / model.width within 10%`: any measure, with how close is close enough
+- `width(mine, 0.7)`: how wide it is at 70% of its height
+- `colourgap(mine, model) < 10`: 0 is the same colour, 100 is black against white
+- also `volume`, `area`, `roundness` and the names of the parts, like `model.stem.height`
+
+"See where it differs" colours what you made: red sticks out of the model, blue is inside it.
+
 ## Adding a word
 
 The form has the **group** (a category or a subcategory), the **word**, and the **sources of its definition**, in order of priority. The first source counts most when an answer is marked, and the arrows move them:
@@ -166,6 +201,8 @@ Sentences found in neither the key points nor the full answer are listed after m
 | `glossary.js` | Your dictionary: finds synonyms, words that must not be mixed up, and writes extra phrases from them |
 | `translate.js`, `terms-fr-en.txt` | French to English, with the browser's own translator and the dictionary of technical words |
 | `doc.js`, `pdf.js`, `pdf.worker.js` | Read documents and find definitions in them |
+| `space.js`, `shapes.js`, `rules.js`, `axes.js` | Spaces: the 3D view, the solids and what is measured on them, the rules, the colour names of axes |
+| `three.js` | Draws in three dimensions and reads 3D files |
 | `look.js` | Definitions on other websites: searches Wikipedia, and builds the links to the other websites |
 | `words.js`, `dict-*.txt`, `gloss-en.txt` | The dictionaries, and what words have to do with each other |
 | `ideas.js` | Cuts key points into ideas and looks for them in an answer |

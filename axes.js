@@ -1,0 +1,10 @@
+// The colour names an axis can carry, in English and in French, so that it takes their colours.
+const Axes=(()=>{
+const P=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+// colour names, English and French: the first word is the one the comparison uses
+const HUES={red:['#d2423a','rouge','r'],'yellow red':['#e07b2c','orange','yellow-red','red-yellow','red yellow','jaune rouge','rouge jaune','yr'],yellow:['#e6c229','jaune','y'],'green yellow':['#a3b83a','yellow green','lime','grass green','jaune vert','vert jaune','gy'],green:['#3f9a5f','vert','g'],'blue green':['#2f9a96','green blue','cyan','teal','turquoise','peacock blue','bleu vert','vert bleu','bg'],blue:['#3a86b8','bleu','b'],'purple blue':['#5168c0','blue purple','violet blue','blue violet','indigo','violet','bleu pourpre','bleu violet','violet bleu','pb'],purple:['#8f56ab','pourpre','mauve','p'],'red purple':['#c04c85','purple red','magenta','pink','plum','rose','pourpre rouge','rouge pourpre','rp']};
+const ENDS={black:['#1c1c1c','noir','dark','darkest','darkness','sombre','fonce','no light'],white:['#ffffff','blanc','light','lightest','clair'],grey:['#8b8b8b','gray','gris','neutral','neutral grey','neutral gray','gris neutre','neutre','achromatic','no colour','no color','dull','grey axis','n','terne'],strong:['#d2423a','strongest','strongest colour','strongest color','pure','pure colour','pure color','vivid','intense','colourful','colorful','saturated','full colour','full color','maximum','max','vif','pur','couleur pure']};
+const look=(T,t)=>{t=P(t);if(!t)return null;for(const[k,[,...L]]of Object.entries(T))if(k===t||L.some(x=>P(x)===t))return k;return null};
+const hueOf=t=>look(HUES,t),endOf=t=>look(ENDS,t),colourOf=t=>{const h=hueOf(t)||hueOf(P(t).replace(/^(light|dark|pale|bright|vivid|clair|fonce) /,''));if(h)return HUES[h][0];const e=endOf(t);return e&&e!=='strong'?ENDS[e][0]:null};
+return{hueOf,endOf,colourOf,plain:P}})();
+if(typeof module==='object')module.exports=Axes;
