@@ -1,4 +1,5 @@
-// Definitions on websites. Wikipedia, Wiktionary and the built-in dictionary are read directly; Merriam-Webster too, with a free key.
+// Definitions on websites. The app comes with no website: only those you add are used. This file knows how to read some of them once they are added:
+// Wikipedia and Wiktionary are read directly, Merriam-Webster with a free key, and the address of WordNet opens the dictionary that comes with the app.
 // The others do not let apps read them: they open in a tab, and you bring back the sentence, or the whole page, with copy and paste.
 const Look=(()=>{
 const enc=encodeURIComponent,W=(h,name,label)=>({name,label,api:`https://${h}.wikipedia.org/w/api.php`,home:h,lic:1});
@@ -21,10 +22,9 @@ const SITES={
   mt:H('MathWorld','mathworld.wolfram.com','Maths'),
   bm:H('Bibm@th','bibmath.net','Maths'),
   hp:H('HyperPhysics','hyperphysics.phy-astr.gsu.edu','Physics')};
-const DEFAULT=['wn','wt','en'];
 // a saved choice, a short name or a website of yours, becomes a site
-const own=x=>({name:x.n,host:x.h,at:within(x.h),list:true});
-const site_=x=>typeof x==='string'?SITES[x]&&{k:x,...SITES[x]}:x?.h?{k:'h:'+x.h,...own(x)}:null;
+const own=x=>{const m=/^([a-z-]+)\.wikipedia\.org$/.exec(x.h);return m?W(m[1],'Wikipedia '+m[1].toUpperCase()):{name:x.n||x.h,host:x.h,at:within(x.h),list:true}};
+const site_=x=>typeof x==='string'?x.startsWith('h:')?site_({h:x.slice(2)}):SITES[x]&&{k:x,...SITES[x]}:x?.h?{k:'h:'+x.h,...own(x)}:null;
 const list=L=>(L||[]).map(site_).filter(Boolean);
 const key={get(){try{return localStorage.getItem('evaluate:webster')||''}catch{return''}},set(v){try{v?localStorage.setItem('evaluate:webster',v):localStorage.removeItem('evaluate:webster')}catch{}}};
 const reads=s=>!!(s.api||s.read&&(!s.key||key.get()));
@@ -99,8 +99,9 @@ function paste(t,w){t=t.trim();const flat=x=>x.toLowerCase().normalize('NFD').re
   const f=flat(w),out=[],S=t.split(/\n+/).flatMap(l=>l.split(/(?<=[.!?])\s+(?=[\p{Lu}])/u)).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>20&&x.length<420);
   const re=new RegExp('^(?:(?:an?|the|une?|le|la|les)\\s+|l.)?(?:[\\w-]+\\s+){0,2}'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b[^.]{0,60}?\\b(?:is|are|means|refers to|est|sont|designe|:|-)');
   for(const x of S)if(re.test(flat(x)))out.push(x);if(!out.length)for(const x of S)if(flat(x).includes(f)&&/\b(?:is|are|means|refers to|est|sont|désigne)\b/i.test(x))out.push(x);return[...new Set(out)].slice(0,8)}
-// "geeksforgeeks.org", or a whole address, becomes a website of yours
-function add(t){const u=safe(t);if(!u)return null;const h=new URL(u).hostname.replace(/^www\./,''),p=Object.entries(SITES).find(([,s])=>s.host===h||s.home&&h===s.home+'.wikipedia.org');if(p)return p[0];const n=site(u);return{h,n:n===h?h:n}}
+// "khanacademy.org", or a whole address, becomes a website of yours. The app recognises the ones it can read
+const KNOWN={'wikipedia.org':'en','wiktionary.org':'wt','en.wiktionary.org':'wt','fr.wiktionary.org':'wf','wordnet.princeton.edu':'wn','merriam-webster.com':'mw','britannica.com':'eb','larousse.fr':'la'};
+function add(t){const u=safe(t);if(!u)return null;const h=new URL(u).hostname.replace(/^www\./,''),p=Object.entries(SITES).find(([,s])=>s.host===h||s.home&&h===s.home+'.wikipedia.org');if(KNOWN[h]||p)return KNOWN[h]||p[0];const n=site(u);return{h,n:n===h||/\.wikipedia\.org$/.test(h)?h:n}}
 /* the English word for a French one, and the other way round. Only the words are sent, never the text they come from */
 const DOM={maths:{fr:['mathématiques','algèbre','algèbre linéaire','analyse','topologie','probabilités','géométrie'],en:['mathematics','linear algebra','geometry','topology'],re:/math|algebra|geometr|set theory|topolog|calculus|analysis|statistic|probab|arithmetic|logic|number theory|graph theory/i,t:/math|alg[eè]br|analyse|topolog|probab|g[eé]om|arithm|ensembles|logique/i},
   physics:{fr:['physique','mécanique','électricité','optique','thermodynamique'],en:['physics','mechanics','electronics'],re:/physic|mechanic|electr|optic|thermo|acoustic|astronom/i,t:/physi|m[eé]cani|[eé]lectr|opti|thermo|onde/i},
@@ -109,16 +110,17 @@ const DOM={maths:{fr:['mathématiques','algèbre','algèbre linéaire','analyse'
 const up1=s=>s[0].toUpperCase()+s.slice(1),flat1=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 // "Field (mathematics)" gives "field"; "Bézout's identity" keeps its capital letter
 function word(t,src){t=t.replace(/\s*\([^()]*\)$/,'').trim();const w=t.split(/[\s-]/)[0],names=(src.slice(1).match(/\p{Lu}\p{L}{2,}/gu)||[]).map(x=>flat1(x).slice(0,4));return/^\p{Lu}{2}/u.test(w)||/['’]s?$/.test(w)||names.some(n=>flat1(w).startsWith(n))||/^(?:Euclid|Gauss|Riemann|Cartes|Boole|Newton|Hamilton|Lagrang|Markov|Fourier|Laplac|Taylor|Hilbert|Banach|Cauchy|Lipschitz|Jacobi|Hess|Bernoulli|Poisson|Brown|Turing)/.test(w)?t:t[0].toLowerCase()+t.slice(1)}
-async function links(T,from,to){const out=new Map;for(let i=0;i<T.length;i+=50){const r=await get(`https://${from}.wikipedia.org/w/api.php?`+new URLSearchParams({action:'query',prop:'langlinks|pageprops',lllang:to,lllimit:'max',ppprop:'disambiguation',redirects:1,titles:T.slice(i,i+50).join('|'),format:'json',formatversion:2,origin:'*'}),'Wikipedia'),q=(await r?.json())?.query;if(!q)continue;const move=new Map([...(q.normalized||[]),...(q.redirects||[])].map(x=>[x.from,x])),P=new Map((q.pages||[]).map(p=>[p.title,p]));
+async function links_(T,from,to){const out=new Map;for(let i=0;i<T.length;i+=50){const r=await get(`https://${from}.wikipedia.org/w/api.php?`+new URLSearchParams({action:'query',prop:'langlinks|pageprops',lllang:to,lllimit:'max',ppprop:'disambiguation',redirects:1,titles:T.slice(i,i+50).join('|'),format:'json',formatversion:2,origin:'*'}),'Wikipedia'),q=(await r?.json())?.query;if(!q)continue;const move=new Map([...(q.normalized||[]),...(q.redirects||[])].map(x=>[x.from,x])),P=new Map((q.pages||[]).map(p=>[p.title,p]));
     for(const t of T.slice(i,i+50)){let k=t,part=false;for(let n=0;n<4&&move.has(k);n++){const m=move.get(k);part||=!!m.tofragment;k=m.to}const p=P.get(k),l=p?.langlinks?.[0]?.title;if(l&&!part&&p.pageprops?.disambiguation===undefined&&!/#/.test(l))out.set(t,{page:k,to:l})}}return out}
 // words: the French words, dom: the subject. Gives a map: word → {en, sure, w: where it was found}. "sure" is only said when the subject is the right one
-async function translate(words,dom,from='fr'){const to=from==='fr'?'en':'fr',D=DOM[dom],out=new Map,L=[...new Set(words.map(w=>w.trim()).filter(w=>w&&w.length<80&&!/[|#<>\[\]{}]/.test(w)))].slice(0,150),tagged=(w,g)=>`${up1(w)} (${g})`,W=from==='fr'?'Wikipédia':'Wikipedia';if(!L.length)return out;
+// use: which of the two may be asked, {wp: Wikipedia, wt: Wiktionary}
+async function translate(words,dom,from='fr',ask_={wp:true,wt:true}){const to=from==='fr'?'en':'fr',D=DOM[dom],out=new Map,L=[...new Set(words.map(w=>w.trim()).filter(w=>w&&w.length<80&&!/[|#<>\[\]{}]/.test(w)))].slice(0,150),tagged=(w,g)=>`${up1(w)} (${g})`,W=from==='fr'?'Wikipédia':'Wikipedia';if(!L.length)return out;
   const use=(w,h,sure)=>{if(!out.has(w)||sure&&!out.get(w).sure)out.set(w,{en:word(h.to,w),sure,w:W})},ok=(w,h)=>!D||/\s/.test(w.trim())||D.t.test((/\(([^()]*)\)$/.exec(h.page)||[])[1]||'')||D.re.test((/\(([^()]*)\)$/.exec(h.to)||[])[1]||'');
-  const A=await links([...L.map(up1),...(D?L.map(w=>tagged(w,D[from][0])):[])],from,to);for(const w of L){const t=D&&A.get(tagged(w,D[from][0])),p=A.get(up1(w));if(t)use(w,t,true);else if(p)use(w,p,ok(w,p))}
+  const links=ask_.wp?links_:async()=>new Map,A=await links([...L.map(up1),...(D?L.map(w=>tagged(w,D[from][0])):[])],from,to);for(const w of L){const t=D&&A.get(tagged(w,D[from][0])),p=A.get(up1(w));if(t)use(w,t,true);else if(p)use(w,p,ok(w,p))}
   let left=L.filter(w=>!out.get(w)?.sure);if(D&&left.length){const B=await links(left.flatMap(w=>D[from].slice(1).map(g=>tagged(w,g))),from,to).catch(()=>new Map);for(const w of left)for(const g of D[from].slice(1)){const h=B.get(tagged(w,g));if(h){use(w,h,true);break}}}
   // the English Wiktionary explains French words in one or two English words, with their subject
-  if(from==='fr'){left=L.filter(w=>!out.get(w)?.sure&&w.split(/\s+/).length<4).slice(0,24);const one=async w=>{const r=await get('https://en.wiktionary.org/api/rest_v1/page/definition/'+enc(w.toLowerCase().replace(/ /g,'_')),'Wiktionary').catch(()=>null),j=r&&await r.json();const G=(j?.fr||[]).filter(e=>/noun|adjective|verb|phrase/i.test(e.partOfSpeech||'')).flatMap(e=>(e.definitions||[]).map(d=>plain(d.definition))).map(t=>{const m=/^\(([^()]*)\)\s*(.+)$/.exec(t);return{l:m?m[1]:'',t:(m?m[2]:t).split(/\s*[;,(:]/)[0].replace(/^(?:an?|the|to)\s+/i,'').replace(/\.$/,'').trim()}}).filter(x=>x.t&&x.t.split(/\s+/).length<5&&!/^(?:plural|feminine|masculine|alternative|inflection|obsolete)/i.test(x.t));
+  if(from==='fr'&&ask_.wt){left=L.filter(w=>!out.get(w)?.sure&&w.split(/\s+/).length<4).slice(0,24);const one=async w=>{const r=await get('https://en.wiktionary.org/api/rest_v1/page/definition/'+enc(w.toLowerCase().replace(/ /g,'_')),'Wiktionary').catch(()=>null),j=r&&await r.json();const G=(j?.fr||[]).filter(e=>/noun|adjective|verb|phrase/i.test(e.partOfSpeech||'')).flatMap(e=>(e.definitions||[]).map(d=>plain(d.definition))).map(t=>{const m=/^\(([^()]*)\)\s*(.+)$/.exec(t);return{l:m?m[1]:'',t:(m?m[2]:t).split(/\s*[;,(:]/)[0].replace(/^(?:an?|the|to)\s+/i,'').replace(/\.$/,'').trim()}}).filter(x=>x.t&&x.t.split(/\s+/).length<5&&!/^(?:plural|feminine|masculine|alternative|inflection|obsolete)/i.test(x.t));
       const h=D&&G.find(x=>D.re.test(x.l)),a=G.length&&!G[0].l?G[0]:null;if(h)out.set(w,{en:h.t,sure:true,w:'Wiktionary'});else if(a&&!out.has(w))out.set(w,{en:a.t,sure:!dom&&new Set(G.map(x=>x.t)).size===1,w:'Wiktionary'})};
     for(let i=0;i<left.length;i+=6)await Promise.all(left.slice(i,i+6).map(one))}
   return out}
-return{translate,article,page,isWiki,parts,pasted,inApp,SITES,DEFAULT,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();
+return{translate,article,page,isWiki,parts,pasted,inApp,SITES,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();

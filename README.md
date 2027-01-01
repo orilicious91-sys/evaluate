@@ -86,7 +86,7 @@ A plain translator writes "body" for "corps" and "internal composition law" for 
 1. your own words: the French and English names of the words of the glossary, and the pairs you correct or add,
 2. the dictionaries you upload: two columns, French and English, in Excel, CSV, Word, PDF or plain text,
 3. the list of the app, `terms-fr-en.txt`: about 1,000 words of maths, physics, computer science and chemistry. It is plain text, so you can read it and add to it,
-4. the web, for a defined word that is in none of them: the links between the French and English Wikipedia, then Wiktionary. Only that word is sent, and what is found is kept.
+4. Wikipedia and Wiktionary, for a defined word that is in none of them, and only when they are in one of your lists of websites. Only that word is sent, and what is found is kept.
 
 The same word changes with the subject: "corps" is a field in maths and a body in physics. The app guesses the subject from the words of the document, and you can change it above the definitions.
 
@@ -100,7 +100,7 @@ The app always gives a mark first: got it, nearly, or missing. Then it shows its
 
 For a question like "What is a server?", with one key point:
 
-1. It gathers several definitions of the word and puts them in order of priority: first the sources you chose for the word (web addresses, sentences of your documents, parts of pages you kept), then what the app finds by itself (Wikipedia, Wiktionary, WordNet), and last your own key point. You can change the order of the definitions of a word, and the order of the websites of a category. What the app finds by itself always comes after the sources you chose. Only the word itself is sent to websites.
+1. It gathers several definitions of the word and puts them in order of priority: first the sources you chose for the word (web addresses, sentences of your documents, parts of pages you kept), then what the websites of your list say, and last your own key point. You can change the order of the definitions of a word, and the order of the websites of a category. What the app finds by itself always comes after the sources you chose. Only the word itself is sent to websites.
 2. The first source decides what is spoken of. A source that speaks of something else (a server in a restaurant) is set aside, and the result says so. The same happens to a key point that does not match.
 3. It lays the others side by side. What several of them say is essential. What only one says counts a little.
 4. It compares your answer with that, through dictionaries and a web of facts (`facts.txt`): "processes requests" is another way to say "provides services", a program is close to a machine. The definition of a word links it to others too.
@@ -118,7 +118,15 @@ Embeddings, which are a small AI model, mark only if you choose one on the Embed
 
 ## Websites for definitions
 
-Settings, "Websites by category", sets the websites of each category: as many as you like, from the list or by address. The categories inside use the same ones, unless they have their own list. The same list opens from a word, and under Questions. In the glossary, each word can leave some of them out. Wikipedia, Wiktionary and the built-in WordNet are read by the app, Merriam-Webster too with a free key. The other sites do not let apps read them, so the app opens a search on that site, and you paste the sentence or the whole page. A site is contacted when you search, on each word of "Link my words, one by one", and after you answer a "What is" question that the rules could not settle. Only the word is sent, with the name of the category to Wikipedia, never your answer. A definition you accept keeps a link to its page. Sentences from Wikipedia and Wiktionary are under CC BY-SA 4.0.
+The app comes with no website. Until you add one, no website is asked for a definition: an answer is marked with your key point, your own definition, and the pages and documents you chose for the word.
+
+Settings, "Websites by category", holds the list of each category. Add a website by its address, delete it, or move it with the arrows: the first one counts most. Each change is saved at once and can be undone. "Delete all" empties one category, and "Delete all the websites" empties every list. A category inside another one has the same list, unless you give it its own, which can also be empty. The same list opens from a word, and under Questions. In the glossary, each word can leave some of them out.
+
+Once added, some websites are read by the app: Wikipedia in any language, the English and French Wiktionary, and Merriam-Webster with a free key. Adding the address of WordNet, wordnet.princeton.edu, uses the dictionary that comes with the app, so nothing is sent. Every other website opens in your browser with the word already searched; copy the definition there and paste it.
+
+A website of your lists is contacted when you search, and after you answer a "What is" question. Only the word is sent, with the name of the category to Wikipedia, never your answer. A definition you accept keeps a link to its page. Sentences from Wikipedia and Wiktionary are under CC BY-SA 4.0.
+
+The dictionaries in the folder are not websites. They tell the marking which words mean the same, and they work without the internet.
 
 ## The address of each word
 
@@ -134,7 +142,7 @@ There is no AI in this. The rules are in `doubt` and `joined`, in `reason.js`. A
 
 "Read" beside a glossary word, or "Read pages, and keep parts" after a mark, opens the pages of a word. The list "Read here" is empty until you add something: with "Find pages", which searches your websites and adds only what you tick, or with an address. "Select all" ticks the whole list, and "Delete" removes what is ticked, with the source that the page gave to the word. A page counts in the marking only once you have ticked parts of it: nothing is ticked in advance.
 
-Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep, or all of them. Other websites, like GeeksforGeeks or Britannica, do not let apps read them, so there is a link to each one. The link opens the website's own page or search. GeeksforGeeks, MathWorld, Bibm@th, HyperPhysics and the websites you add are searched with Google, inside that website only. You can copy text there and paste it, with its address, to keep it too.
+Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep, or all of them. Other websites of your list do not let apps read them, so there is a link to each one. The link opens the website's own page or search. GeeksforGeeks, MathWorld, Bibm@th, HyperPhysics and the websites you add are searched with Google, inside that website only. You can copy text there and paste it, with its address, to keep it too.
 
 Each kept page is a small file in the `evaluate-pages` folder of your private repository. When you change or delete a page, its older file stays in that folder and is no longer used.
 
