@@ -36,13 +36,24 @@ All GitHub Pages sites of one account share the same browser storage, so apps th
 
 Exam is a list of pages. Each category is a page, and a subcategory is a page inside it. The back button goes back one page.
 
-## Meanings, categories and examples
+## Adding a word
 
-A word has one or more meanings, each with its own category and an example sentence. After marking, you see the meaning of the question's category. When a word has several meanings, only the one that fits the question is used for marking. Examples are never used for marking.
+The form has the **group** (a category or a subcategory), the **word**, and the **sources of its definition**, in order of priority. The first source counts most when an answer is marked, and the arrows move them:
+
+- **What your websites say**: the websites of the group. Tick the ones to use for this word. "Choose the definition" looks the word up on one of them: on Wikipedia you then tap the sentences to use, and in a dictionary you take one of its definitions. The websites that no app can read open in your browser with the word already searched; copy the definition there and paste it in the form. "Change the websites of…" opens the list of the group.
+- **Your own words**: write your own definition. It can stay empty.
+- **Add a web page**: paste any address. Wikipedia opens inside the app, and so does any website that allows it. For the others, open the page in your browser, copy the definition and paste it.
+- **Add a document**: explore one of your documents or a new file. "Definitions of the word" shows the sentences that define it, "Search" looks for any words, and "Page by page" shows the text of each page, where you tap the sentences to use. "See the real page" shows the page itself.
+
+What you choose on a page or in a document goes first, before what the websites say and before your own words, unless you move it. The passage you chose is the definition: the rest of its page is not used.
+
+The glossary shows the word, its group, its definition and where it comes from, and nothing else. Other names, words not to mix up, facts and examples written before are no longer shown in the form. They stay in your file, and the marking still uses the first three.
+
+A word can have a definition in several groups. Add it again in the other group: it stays one entry, and only the definition that fits the question's category is used for marking.
 
 ## Definitions in documents
 
-"Read a document" opens a PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV or web page file. It is read on the device and never sent. Only the definitions you tick are added, with the sentence they come from, the page number, and an example found in the document. Scanned pages cannot be read.
+"Read a document" opens a PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV or web page file. It is read on the device and never sent. Only the definitions you tick are added, with the sentence they come from and the page number. Scanned pages cannot be read.
 
 ## Checking a document
 
@@ -60,7 +71,7 @@ The list of definitions is never lost by leaving it: "Back to the definitions" i
 
 ## No AI agent
 
-Nothing in the app is an AI agent, and nothing calls one. Reading documents, finding definitions, choosing sources and marking all follow rules and dictionaries. Two things use a small AI model on your device, and only when you ask: the embeddings (under Settings), and the browser's own translator (the "Translate" buttons).
+Nothing in the app is an AI agent, and nothing calls one. Reading documents, finding definitions, choosing sources and marking all follow rules and dictionaries. Two things use a small AI model on your device, and only when you ask: the embeddings (the Embeddings screen), and the browser's own translator (the "Translate" buttons).
 
 ## French documents
 
@@ -72,16 +83,16 @@ The translator is the one built into the browser (`translate.js` only calls it).
 
 A plain translator writes "body" for "corps" and "internal composition law" for "loi de composition interne". So the app has a translation dictionary, in the glossary under "Translations". In order of priority it holds:
 
-1. your own words: the French and English names written on a word of the glossary, and the pairs you correct or add,
+1. your own words: the French and English names of the words of the glossary, and the pairs you correct or add,
 2. the dictionaries you upload: two columns, French and English, in Excel, CSV, Word, PDF or plain text,
 3. the list of the app, `terms-fr-en.txt`: about 1,000 words of maths, physics, computer science and chemistry. It is plain text, so you can read it and add to it,
-4. the web, only if you allow it in Settings, for a defined word that is in none of them: the links between the French and English Wikipedia, then Wiktionary. Only that word is sent, and what is found is kept.
+4. the web, for a defined word that is in none of them: the links between the French and English Wikipedia, then Wiktionary. Only that word is sent, and what is found is kept.
 
 The same word changes with the subject: "corps" is a field in maths and a body in physics. The app guesses the subject from the words of the document, and you can change it above the definitions.
 
 The name of a defined word is taken straight from the dictionary. For the sentences, the app checks that the right words are there. Where the translator wrote another one, it puts the right one in its place, or translates the sentence again with the right word in it. If a word is still missing, it is written under the sentence.
 
-When you add a word, its other language is filled in for you. An answer in either language counts.
+When you save a word, its other language is found by itself, and the app says which word it took. An answer in either language counts. If it is not the right word, correct the pair in "Translations": the word of the glossary changes with it.
 
 ## How answers are marked, without AI
 
@@ -89,7 +100,7 @@ The app always gives a mark first: got it, nearly, or missing. Then it shows its
 
 For a question like "What is a server?", with one key point:
 
-1. It gathers several definitions of the word and puts them in order of priority: first the sources you chose for the word (web addresses, sentences of your documents, parts of pages you kept), then what your websites for the category say, and last your own key point. The order can be changed in the word, and for the websites of a category. Only the word itself is sent to websites.
+1. It gathers several definitions of the word and puts them in order of priority: first the sources you chose for the word (web addresses, sentences of your documents, parts of pages you kept), then what the app finds by itself (Wikipedia, Wiktionary, WordNet), and last your own key point. You can change the order of the definitions of a word, and the order of the websites of a category. What the app finds by itself always comes after the sources you chose. Only the word itself is sent to websites.
 2. The first source decides what is spoken of. A source that speaks of something else (a server in a restaurant) is set aside, and the result says so. The same happens to a key point that does not match.
 3. It lays the others side by side. What several of them say is essential. What only one says counts a little.
 4. It compares your answer with that, through dictionaries and a web of facts (`facts.txt`): "processes requests" is another way to say "provides services", a program is close to a machine. The definition of a word links it to others too.
@@ -99,25 +110,19 @@ When your key point says less than the sources, the result tells you what they a
 
 For other questions, each key point is cut into ideas, and the mark follows how many of them are in your answer.
 
-When it is not sure, it says so. These are rules, not understanding. Measured on 159 answers used to tune it, with the sources first: 64 answers in 100 get exactly the right mark, 28 are half a mark off and 8 are plainly wrong. On 77 other answers: 56, 36 and 8. A good key point used to give slightly better marks when it came first, but a poor or wrong one spoiled them. With the sources first, a wrong key point changes little. Those numbers were measured with websites and WordNet as sources; with none, your key point alone decides. It is at its best in computing, where the web of facts is richest.
+When it is not sure, it says so. These are rules, not understanding. Measured on 159 answers used to tune it, with the sources first: 64 answers in 100 get exactly the right mark, 28 are half a mark off and 8 are plainly wrong. On 77 other answers: 56, 36 and 8. A good key point used to give slightly better marks when it came first, but a poor or wrong one spoiled them. With the sources first, a wrong key point changes little. It is at its best in computing, where the web of facts is richest.
 
 You can teach it: "Same as" and "Facts about it" in the glossary, other correct definitions in a question, and kept parts of pages all count from the next answer.
 
-Embeddings, which are a small AI model, mark only if you choose one in Settings.
+Embeddings, which are a small AI model, mark only if you choose one on the Embeddings page.
 
-## Settings
+## Websites for definitions
 
-The app comes with no website of its own. In Settings, each category has a list that you fill with the addresses you want, in the order that you want. The first one counts most. Everything inside the category uses its list, until it gets its own. The "Websites" button under Questions opens the same list.
+Settings, "Websites by category", sets the websites of each category: as many as you like, from the list or by address. The categories inside use the same ones, unless they have their own list. The same list opens from a word, and under Questions. In the glossary, each word can leave some of them out. Wikipedia, Wiktionary and the built-in WordNet are read by the app, Merriam-Webster too with a free key. The other sites do not let apps read them, so the app opens a search on that site, and you paste the sentence or the whole page. A site is contacted when you search, on each word of "Link my words, one by one", and after you answer a "What is" question that the rules could not settle. Only the word is sent, with the name of the category to Wikipedia, never your answer. A definition you accept keeps a link to its page. Sentences from Wikipedia and Wiktionary are under CC BY-SA 4.0.
 
-Wikipedia and Wiktionary, if you add them, are read by the app, and Merriam-Webster too with a free key. Other websites do not let apps read them: they open in your browser, and you paste the text you want to keep. For a website whose own search the app does not know, the link opens a Google search inside that website only. A website is contacted when you search, on each word of "Link my words, one by one", and when an answer to a "What is" question is marked. Only the word is sent, with the name of the category to Wikipedia, never your answer. Sentences from Wikipedia and Wiktionary are under CC BY-SA 4.0.
+## The address of each word
 
-Settings also holds what marks your answers (words and dictionaries, or an embedding), the page where you build and test embeddings, and two switches that are off until you turn them on: WordNet, the English dictionary inside the app, as a source; and Wikipedia, Wiktionary and Google Translate for translations.
-
-## The sources of a word
-
-Each word has a list of sources, in order of priority. Add a web page by its address, or "Add a document": choose the file, then the sentence that defines the word. The arrows move a source up or down, and "Your own words" can be moved too. "An address for each word", in the glossary, fills in the web addresses on one page.
-
-The app reads Wikipedia pages itself. It cannot read the other websites, so copy the definition there and paste it under the address to have it count.
+"An address for each word", in the glossary, fills in the web addresses of all your words on one page. For a Wikipedia page added there, the first sentence is the definition, and the whole page helps the marking. To choose another part, edit the word.
 
 ## When an answer is not clear
 
@@ -127,9 +132,9 @@ There is no AI in this. The rules are in `doubt` and `joined`, in `reason.js`. A
 
 ## Reading pages and keeping parts of them
 
-"Read" beside a glossary word opens the page of that word: its meaning, the websites of its category under "Look it up", a box to add the address of any page, and "Your pages", which holds what you kept. Your answers are marked with what is in "Your pages".
+"Read" beside a glossary word, or "Read pages, and keep parts" after a mark, opens the pages of a word. The list "Read here" is empty until you add something: with "Find pages", which searches your websites and adds only what you tick, or with an address. "Select all" ticks the whole list, and "Delete" removes what is ticked, with the source that the page gave to the word. A page counts in the marking only once you have ticked parts of it: nothing is ticked in advance.
 
-A Wikipedia page opens inside the app: keep it whole, or tick only some parts. For a website that apps cannot read, the app asks you to paste the text. "Select" deletes several pages at once.
+Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep, or all of them. Other websites, like GeeksforGeeks or Britannica, do not let apps read them, so there is a link to each one. The link opens the website's own page or search. GeeksforGeeks, MathWorld, Bibm@th, HyperPhysics and the websites you add are searched with Google, inside that website only. You can copy text there and paste it, with its address, to keep it too.
 
 Each kept page is a small file in the `evaluate-pages` folder of your private repository. When you change or delete a page, its older file stays in that folder and is no longer used.
 

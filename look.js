@@ -1,5 +1,4 @@
-// Definitions on websites. You choose every website yourself, in Settings. This list is not shown anywhere: it is only what the app knows
-// about some addresses, for when you add one of them. Wikipedia and Wiktionary can be read directly, and Merriam-Webster with a free key.
+// Definitions on websites. Wikipedia, Wiktionary and the built-in dictionary are read directly; Merriam-Webster too, with a free key.
 // The others do not let apps read them: they open in a tab, and you bring back the sentence, or the whole page, with copy and paste.
 const Look=(()=>{
 const enc=encodeURIComponent,W=(h,name,label)=>({name,label,api:`https://${h}.wikipedia.org/w/api.php`,home:h,lic:1});
@@ -10,8 +9,8 @@ const SITES={
   en:{...W('en','Wikipedia','Wikipedia EN'),f:'General'},
   simple:{...W('simple','Simple Wikipedia','Wikipedia easy EN'),f:'General'},
   fr:{...W('fr','Wikipédia','Wikipedia FR'),f:'General'},
-  wt:{name:'Wiktionary',label:'Wiktionary EN',read:wiktionary,at:w=>'https://en.wiktionary.org/wiki/'+enc(w.trim().replace(/ /g,'_')),lic:1,f:'General'},
-  wf:{name:'Wiktionnaire',label:'Wiktionnaire FR',read:wiktionnaire,at:w=>'https://fr.wiktionary.org/wiki/'+enc(w.trim().toLowerCase().replace(/ /g,'_')),lic:1,f:'General'},
+  wt:{name:'Wiktionary',label:'Wiktionary EN',read:wiktionary,lic:1,f:'General'},
+  wf:{name:'Wiktionnaire',label:'Wiktionnaire FR',read:wiktionnaire,lic:1,f:'General'},
   wn:{name:'WordNet',label:'WordNet, built in',read:built,f:'General'},
   mw:{name:'Merriam-Webster',at:w=>'https://www.merriam-webster.com/dictionary/'+enc(w),read:webster,key:true,f:'General'},
   eb:{name:'Britannica',at:w=>'https://www.britannica.com/search?query='+enc(w),list:true,f:'General'},
@@ -22,6 +21,7 @@ const SITES={
   mt:H('MathWorld','mathworld.wolfram.com','Maths'),
   bm:H('Bibm@th','bibmath.net','Maths'),
   hp:H('HyperPhysics','hyperphysics.phy-astr.gsu.edu','Physics')};
+const DEFAULT=['wn','wt','en'];
 // a saved choice, a short name or a website of yours, becomes a site
 const own=x=>({name:x.n,host:x.h,at:within(x.h),list:true});
 const site_=x=>typeof x==='string'?SITES[x]&&{k:x,...SITES[x]}:x?.h?{k:'h:'+x.h,...own(x)}:null;
@@ -30,7 +30,7 @@ const key={get(){try{return localStorage.getItem('evaluate:webster')||''}catch{r
 const reads=s=>!!(s.api||s.read&&(!s.key||key.get()));
 const HOSTS={'wikipedia.org':'Wikipedia','merriam-webster.com':'Merriam-Webster','britannica.com':'Britannica','larousse.fr':'Larousse','fr.wiktionary.org':'Wiktionnaire','wiktionary.org':'Wiktionary','geeksforgeeks.org':'GeeksforGeeks','developer.mozilla.org':'MDN','techterms.com':'TechTerms','mathworld.wolfram.com':'MathWorld','bibmath.net':'Bibm@th','hyperphysics.phy-astr.gsu.edu':'HyperPhysics','wordnet.princeton.edu':'WordNet'};
 // only real web addresses can become a link
-function safe(u){try{u=String(u||'').trim();if(!/^[a-z][\w+.-]*:/i.test(u))u='https://'+u;const x=new URL(u);return/^https?:$/.test(x.protocol)&&/\.[a-z]/i.test(x.hostname)&&!x.username?x.href:null}catch{return null}}
+function safe(u){try{u=String(u||'').trim();if(!/^[a-z][\w+.-]*:/i.test(u))u='https://'+u;const x=new URL(u);return/^https?:$/.test(x.protocol)&&/\.[a-z]/i.test(x.hostname)&&!x.username?plainUrl(x.href):null}catch{return null}}
 const site=u=>{const h=new URL(u).hostname.replace(/^www\./,'');if(h==='simple.wikipedia.org')return'Simple Wikipedia';for(const k in HOSTS)if(h===k||h.endsWith('.'+k))return HOSTS[k];return h};
 const title=u=>{try{const p=decodeURIComponent(new URL(u).pathname).split('/').filter(x=>x&&!/^\d+$/.test(x)).pop()||'';return p.replace(/[_+-]+/g,' ').slice(0,60)}catch{return''}};
 const cap=(s,n)=>s.length<=n?s:s.slice(0,n).replace(/\s+\S*$/,'')+'…';
@@ -42,9 +42,22 @@ const END=/^(?:see also|references?|notes?(?: and references)?|further reading|e
 function parts(t){const out=[{h:'',l:1,p:[]}];let skip=0;for(const raw of tidy(t).split('\n')){const x=raw.trim(),m=/^(={2,})\s*(.+?)\s*\1$/.exec(x);if(m){const l=m[1].length;if(skip&&l>skip)continue;skip=END.test(m[2])?l:0;if(!skip)out.push({h:m[2],l,p:[]})}else if(x&&!skip)out.at(-1).p.push(x)}
   return out.filter((x,i)=>x.p.length||out[i+1]?.l>x.l)}
 const inApp=u=>{try{return/^[a-z-]+\.wikipedia\.org$/.test(new URL(u).hostname)&&/\/wiki\/|[?&]title=/.test(u)}catch{return false}};
+// pages that an app can open and read: Wikipedia and its sister sites always, any other website only when it allows it
+const WIKI=/^[a-z-]+\.(?:wikipedia|wikibooks|wikiversity|wiktionary|wikisource|wikiquote|wikivoyage)\.org$/,isWiki=u=>{try{return WIKI.test(new URL(u).hostname)&&/\/wiki\/.|[?&]title=/.test(u)}catch{return false}};
+// the address without the part for phones ("en.m.wikipedia.org") and without the place in the page
+function plainUrl(u){const x=new URL(u);x.hostname=x.hostname.replace(/^([a-z-]+)\.m\.(wik[a-z]+\.org)$/,'$1.$2');if(WIKI.test(x.hostname))x.hash='';return x.href}
+// a page of any website, when this website lets apps read it. Otherwise the browser refuses, and "closed" is thrown
+async function page(u){const c=new AbortController,t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'}),k=r.headers.get('content-type')||'';if(!r.ok||k&&!/html|text\/plain/i.test(k))throw'closed';
+  const b=(await r.arrayBuffer()).slice(0,4e6),head=new TextDecoder('latin1').decode(b.slice(0,3000)),cs=(/charset=["']?([\w-]+)/i.exec(k)||/<meta[^>]+charset=["']?([\w-]+)/i.exec(head)||[])[1]||'utf-8';let h;try{h=new TextDecoder(cs).decode(b)}catch{h=new TextDecoder().decode(b)}
+  const P=/plain/i.test(k)?{n:'',secs:pasted(h)}:fromHtml(h);if(P.secs.reduce((a,x)=>a+x.p.join('').length,0)<60)throw'closed';return{u,w:site(u),n:P.n||title(u),secs:P.secs}}catch(e){if(typeof e!=='string')console.info('This website does not let an app read it.');throw'closed'}finally{clearTimeout(t)}}
+// only text is taken: nothing of the page runs or is shown as it is
+function fromHtml(h){const d=new DOMParser().parseFromString(h,'text/html'),n=(d.querySelector('h1')?.textContent||d.title||'').replace(/\s+/g,' ').trim().slice(0,90);d.querySelectorAll('script,style,noscript,template,nav,header,footer,aside,form,button,select,svg,iframe,[hidden],[aria-hidden=true]').forEach(e=>e.remove());
+  const root=d.querySelector('main,article,[role=main]')||d.body,B='h1,h2,h3,h4,h5,p,li,dt,dd,td,th,blockquote,pre,figcaption',secs=[{h:'',l:1,p:[]}];if(!root)return{n,secs};
+  for(const e of root.querySelectorAll(B)){if(e.querySelector(B))continue;const x=e.textContent.replace(/\s+/g,' ').trim(),m=/^H([1-5])$/.exec(e.tagName);if(!x)continue;if(m){if(x!==n)secs.push({h:x.slice(0,140),l:Math.max(2,+m[1]),p:[]})}else if(x.length>1&&secs.at(-1).p.at(-1)!==x)secs.at(-1).p.push(x)}
+  if(secs.every(x=>!x.p.length))secs[0].p=root.textContent.split(/\n\s*\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>20);return{n,secs:secs.filter(x=>x.p.length)}}
 // the whole page, from its address
 async function article(u){const x=new URL(u),t=x.searchParams.get('title')||decodeURIComponent(x.pathname.replace(/^\/wiki\//,''));const r=await get(x.origin+'/w/api.php?'+new URLSearchParams({action:'query',prop:'extracts|info',inprop:'url',explaintext:1,titles:t.replace(/_/g,' '),redirects:1,format:'json',formatversion:2,origin:'*'}),'Wikipedia');
-  const p=(await r?.json())?.query?.pages?.[0];if(!p?.extract)throw'Wikipedia has no page with that name.';return{u:safe(p.fullurl)||u,n:p.title,w:site(u),secs:parts(p.extract)}}
+  const p=(await r?.json())?.query?.pages?.[0];if(!p?.extract)throw site(u)+' has no page with that name.';return{u:safe(p.fullurl)||u,n:p.title,w:site(u),secs:parts(p.extract)}}
 // text copied from another website, cut in paragraphs
 const pasted=t=>{const L=t.replace(/\r/g,'').split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1);return[{h:'',l:1,p:L.flatMap(x=>x.length>1400?x.match(/(?:[^.!?]+[.!?]+\s*){1,5}|[^.!?]+$/g)||[x]:[x])}]};
 // the first sentence of an article
@@ -86,9 +99,8 @@ function paste(t,w){t=t.trim();const flat=x=>x.toLowerCase().normalize('NFD').re
   const f=flat(w),out=[],S=t.split(/\n+/).flatMap(l=>l.split(/(?<=[.!?])\s+(?=[\p{Lu}])/u)).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>20&&x.length<420);
   const re=new RegExp('^(?:(?:an?|the|une?|le|la|les)\\s+|l.)?(?:[\\w-]+\\s+){0,2}'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b[^.]{0,60}?\\b(?:is|are|means|refers to|est|sont|designe|:|-)');
   for(const x of S)if(re.test(flat(x)))out.push(x);if(!out.length)for(const x of S)if(flat(x).includes(f)&&/\b(?:is|are|means|refers to|est|sont|désigne)\b/i.test(x))out.push(x);return[...new Set(out)].slice(0,8)}
-// "example.org", or a whole address, becomes a website of yours. The ones the app knows how to read or search get their short name
-const KNOWN={'wikipedia.org':'en','en.wikipedia.org':'en','simple.wikipedia.org':'simple','fr.wikipedia.org':'fr','wiktionary.org':'wt','en.wiktionary.org':'wt','fr.wiktionary.org':'wf','merriam-webster.com':'mw','britannica.com':'eb','larousse.fr':'la'};
-function add(t){const u=safe(t);if(!u)return null;const h=new URL(u).hostname.replace(/^www\./,'').replace(/^m\./,'').replace(/^([a-z]+)\.m\./,'$1.');if(KNOWN[h])return KNOWN[h];const p=Object.entries(SITES).find(([,s])=>s.host===h||s.home&&h===s.home+'.wikipedia.org');if(p)return p[0];const n=site(u);return{h,n:n===h?h:n}}
+// "geeksforgeeks.org", or a whole address, becomes a website of yours
+function add(t){const u=safe(t);if(!u)return null;const h=new URL(u).hostname.replace(/^www\./,''),p=Object.entries(SITES).find(([,s])=>s.host===h||s.home&&h===s.home+'.wikipedia.org');if(p)return p[0];const n=site(u);return{h,n:n===h?h:n}}
 /* the English word for a French one, and the other way round. Only the words are sent, never the text they come from */
 const DOM={maths:{fr:['mathématiques','algèbre','algèbre linéaire','analyse','topologie','probabilités','géométrie'],en:['mathematics','linear algebra','geometry','topology'],re:/math|algebra|geometr|set theory|topolog|calculus|analysis|statistic|probab|arithmetic|logic|number theory|graph theory/i,t:/math|alg[eè]br|analyse|topolog|probab|g[eé]om|arithm|ensembles|logique/i},
   physics:{fr:['physique','mécanique','électricité','optique','thermodynamique'],en:['physics','mechanics','electronics'],re:/physic|mechanic|electr|optic|thermo|acoustic|astronom/i,t:/physi|m[eé]cani|[eé]lectr|opti|thermo|onde/i},
@@ -109,4 +121,4 @@ async function translate(words,dom,from='fr'){const to=from==='fr'?'en':'fr',D=D
       const h=D&&G.find(x=>D.re.test(x.l)),a=G.length&&!G[0].l?G[0]:null;if(h)out.set(w,{en:h.t,sure:true,w:'Wiktionary'});else if(a&&!out.has(w))out.set(w,{en:a.t,sure:!dom&&new Set(G.map(x=>x.t)).size===1,w:'Wiktionary'})};
     for(let i=0;i<left.length;i+=6)await Promise.all(left.slice(i,i+6).map(one))}
   return out}
-return{translate,article,parts,pasted,inApp,SITES,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();
+return{translate,article,page,isWiki,parts,pasted,inApp,SITES,DEFAULT,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();
