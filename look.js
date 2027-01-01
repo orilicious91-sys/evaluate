@@ -1,4 +1,5 @@
-// Definitions on websites. Wikipedia, Wiktionary and the built-in dictionary are read directly; Merriam-Webster too, with a free key.
+// Definitions on websites. You choose every website yourself, in Settings. This list is not shown anywhere: it is only what the app knows
+// about some addresses, for when you add one of them. Wikipedia and Wiktionary can be read directly, and Merriam-Webster with a free key.
 // The others do not let apps read them: they open in a tab, and you bring back the sentence, or the whole page, with copy and paste.
 const Look=(()=>{
 const enc=encodeURIComponent,W=(h,name,label)=>({name,label,api:`https://${h}.wikipedia.org/w/api.php`,home:h,lic:1});
@@ -9,8 +10,8 @@ const SITES={
   en:{...W('en','Wikipedia','Wikipedia EN'),f:'General'},
   simple:{...W('simple','Simple Wikipedia','Wikipedia easy EN'),f:'General'},
   fr:{...W('fr','Wikipédia','Wikipedia FR'),f:'General'},
-  wt:{name:'Wiktionary',label:'Wiktionary EN',read:wiktionary,lic:1,f:'General'},
-  wf:{name:'Wiktionnaire',label:'Wiktionnaire FR',read:wiktionnaire,lic:1,f:'General'},
+  wt:{name:'Wiktionary',label:'Wiktionary EN',read:wiktionary,at:w=>'https://en.wiktionary.org/wiki/'+enc(w.trim().replace(/ /g,'_')),lic:1,f:'General'},
+  wf:{name:'Wiktionnaire',label:'Wiktionnaire FR',read:wiktionnaire,at:w=>'https://fr.wiktionary.org/wiki/'+enc(w.trim().toLowerCase().replace(/ /g,'_')),lic:1,f:'General'},
   wn:{name:'WordNet',label:'WordNet, built in',read:built,f:'General'},
   mw:{name:'Merriam-Webster',at:w=>'https://www.merriam-webster.com/dictionary/'+enc(w),read:webster,key:true,f:'General'},
   eb:{name:'Britannica',at:w=>'https://www.britannica.com/search?query='+enc(w),list:true,f:'General'},
@@ -21,7 +22,6 @@ const SITES={
   mt:H('MathWorld','mathworld.wolfram.com','Maths'),
   bm:H('Bibm@th','bibmath.net','Maths'),
   hp:H('HyperPhysics','hyperphysics.phy-astr.gsu.edu','Physics')};
-const DEFAULT=['wn','wt','en'];
 // a saved choice, a short name or a website of yours, becomes a site
 const own=x=>({name:x.n,host:x.h,at:within(x.h),list:true});
 const site_=x=>typeof x==='string'?SITES[x]&&{k:x,...SITES[x]}:x?.h?{k:'h:'+x.h,...own(x)}:null;
@@ -86,8 +86,9 @@ function paste(t,w){t=t.trim();const flat=x=>x.toLowerCase().normalize('NFD').re
   const f=flat(w),out=[],S=t.split(/\n+/).flatMap(l=>l.split(/(?<=[.!?])\s+(?=[\p{Lu}])/u)).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>20&&x.length<420);
   const re=new RegExp('^(?:(?:an?|the|une?|le|la|les)\\s+|l.)?(?:[\\w-]+\\s+){0,2}'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b[^.]{0,60}?\\b(?:is|are|means|refers to|est|sont|designe|:|-)');
   for(const x of S)if(re.test(flat(x)))out.push(x);if(!out.length)for(const x of S)if(flat(x).includes(f)&&/\b(?:is|are|means|refers to|est|sont|désigne)\b/i.test(x))out.push(x);return[...new Set(out)].slice(0,8)}
-// "geeksforgeeks.org", or a whole address, becomes a website of yours
-function add(t){const u=safe(t);if(!u)return null;const h=new URL(u).hostname.replace(/^www\./,''),p=Object.entries(SITES).find(([,s])=>s.host===h||s.home&&h===s.home+'.wikipedia.org');if(p)return p[0];const n=site(u);return{h,n:n===h?h:n}}
+// "example.org", or a whole address, becomes a website of yours. The ones the app knows how to read or search get their short name
+const KNOWN={'wikipedia.org':'en','en.wikipedia.org':'en','simple.wikipedia.org':'simple','fr.wikipedia.org':'fr','wiktionary.org':'wt','en.wiktionary.org':'wt','fr.wiktionary.org':'wf','merriam-webster.com':'mw','britannica.com':'eb','larousse.fr':'la'};
+function add(t){const u=safe(t);if(!u)return null;const h=new URL(u).hostname.replace(/^www\./,'').replace(/^m\./,'').replace(/^([a-z]+)\.m\./,'$1.');if(KNOWN[h])return KNOWN[h];const p=Object.entries(SITES).find(([,s])=>s.host===h||s.home&&h===s.home+'.wikipedia.org');if(p)return p[0];const n=site(u);return{h,n:n===h?h:n}}
 /* the English word for a French one, and the other way round. Only the words are sent, never the text they come from */
 const DOM={maths:{fr:['mathématiques','algèbre','algèbre linéaire','analyse','topologie','probabilités','géométrie'],en:['mathematics','linear algebra','geometry','topology'],re:/math|algebra|geometr|set theory|topolog|calculus|analysis|statistic|probab|arithmetic|logic|number theory|graph theory/i,t:/math|alg[eè]br|analyse|topolog|probab|g[eé]om|arithm|ensembles|logique/i},
   physics:{fr:['physique','mécanique','électricité','optique','thermodynamique'],en:['physics','mechanics','electronics'],re:/physic|mechanic|electr|optic|thermo|acoustic|astronom/i,t:/physi|m[eé]cani|[eé]lectr|opti|thermo|onde/i},
@@ -108,4 +109,4 @@ async function translate(words,dom,from='fr'){const to=from==='fr'?'en':'fr',D=D
       const h=D&&G.find(x=>D.re.test(x.l)),a=G.length&&!G[0].l?G[0]:null;if(h)out.set(w,{en:h.t,sure:true,w:'Wiktionary'});else if(a&&!out.has(w))out.set(w,{en:a.t,sure:!dom&&new Set(G.map(x=>x.t)).size===1,w:'Wiktionary'})};
     for(let i=0;i<left.length;i+=6)await Promise.all(left.slice(i,i+6).map(one))}
   return out}
-return{translate,article,parts,pasted,inApp,SITES,DEFAULT,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();
+return{translate,article,parts,pasted,inApp,SITES,list,reads,key,all,paste,add,safe,site,title,first,core,search,plain}})();

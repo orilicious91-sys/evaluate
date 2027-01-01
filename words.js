@@ -10,7 +10,7 @@ function parse([en,frt,...both]){const L=en.split('\n'),n=+L[1];syn=new Array(n)
   for(const s of frt.split('\n')){if(!s||s[0]==='#')continue;const a=s.indexOf('|');if(a<0)continue;const w=flat(s.slice(0,a));fr.has(w)?fr.get(w).push(s.slice(a+1)):fr.set(w,[s.slice(a+1)])}
   const add=(m,k,v,first)=>{const x=m.get(k);x?x.includes(v)||(first?x.unshift(v):x.push(v)):m.set(k,[v])};
   both.reverse().forEach(t=>{for(const s of t.split('\n')){if(!s||s[0]==='#')continue;if(s[0]==='!'){const[x,y]=s.slice(1).split(',').map(flat);foe.add(x+'>'+y).add(y+'>'+x);continue}if(s[0]==='='){const L=s.slice(1).split(',').map(flat);L.forEach(x=>same.set(x,L[0]));continue}const[e,f]=s.split('|');for(const x of(f||'').split(',')){add(e2f,flat(e),flat(x));add(f2e,flat(x),flat(e))}}});
-  up=true}
+  up=true;seen.clear();around.clear();lk.clear()}
 const load=get=>job||=Promise.all(FILES.map(get||(async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.text()}))).then(parse).catch(e=>{job=null;throw e});
 const S=i=>{let s=syn[i];if(typeof s==='string'){const p=s.split('|'),l=x=>x?x.split(' ').map(n36):[];s=syn[i]={i,pos:p[0],w:p[1].split(',').map(x=>x.toLowerCase()),up:l(p[2]),der:l(p[3]),sim:l(p[4]),ant:p[5]?p[5].split(',').map(x=>x.toLowerCase().split('>')):[]}}return s};
 const down=i=>{if(!kids){kids=new Map;syn.forEach((s,j)=>{const u=typeof s==='string'?s.split('|')[2]:s.up.map(x=>x.toString(36)).join(' ');if(u)for(const x of u.split(' ')){const k=n36(x);kids.has(k)?kids.get(k).push(j):kids.set(k,[j])}})}return kids.get(i)||[]};
