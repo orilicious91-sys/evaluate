@@ -40,7 +40,11 @@ Exam is a list of pages. Each category is a page, and a subcategory is a page in
 
 A space is an empty universe in three dimensions. Nothing is built in: you put in it what you want, decide how things act on each other, and compare what you built with a 3D file. No AI is used, only geometry and calculation. Each space belongs to a category, and is kept and synced like the rest.
 
-**Things.** Add a ball, a box, a tube, a cone, a ring, clay or a label. Tap a thing to choose it, then pull it: up and down lifts it, any other way slides it. Its place, size, turn and colour can also be written. A ring has the width of its band too: the size changes the whole ring, and the band changes its hole.
+**Things.** Add a ball, a box, a tube, a cone, a ring, clay, a liquid or a label. Tap a thing to choose it, then pull it: up and down lifts it, any other way slides it. Its place, size, turn and colour can also be written. A ring has the width of its band too: the size changes the whole ring, and the band changes its hole. A tube has the width of its wall: make it thin and close it at the bottom, and you have a glass. "Thinner or thicker" changes the width and the depth and keeps the height. Arrows, lines and circles have their own thickness. Colours can be one, a rainbow, or go from one to another: around the thing, from the bottom to the top, or from the middle outward. "See-through" lets you look inside.
+
+**Floor.** It has no end. In the section Floor you can hide it, or make it solid, so that things and liquids stop on it.
+
+**Liquid.** A liquid floats and holds itself together. While you control it: Pull carries it with your hand, Push sends it away, Swirl makes it turn, Gather brings all of it to your hand as a ball. On a phone, two fingers are two hands. With a mouse, the wheel moves your hand closer or farther while you hold the liquid. Done keeps it exactly as it is at that moment. With some weight it falls; it flows around things that are solid. Two liquids that meet mix their colours, as paints do. It follows your laws too, when time passes: a law acts on the whole liquid, as if it were all in its middle. A liquid does not push solid things. A slow device uses fewer, bigger drops.
 
 **Recenter.** It brings everything back to the middle of the picture, at a size where all of it can be seen. Nothing is moved in the space itself. While clay is being sculpted, the axes and the arrows are hidden; Done, or any other change to the space, brings them back.
 
