@@ -40,7 +40,9 @@ Exam is a list of pages. Each category is a page, and a subcategory is a page in
 
 A space is an empty universe in three dimensions. Nothing is built in: you put in it what you want, decide how things act on each other, and compare what you built with a 3D file. No AI is used, only geometry and calculation. Each space belongs to a category, and is kept and synced like the rest.
 
-**Things.** Add a ball, a box, a tube, a cone, a ring, clay or a label. Tap a thing to choose it, then pull it: up and down lifts it, any other way slides it. Its place, size, turn and colour can also be written.
+**Things.** Add a ball, a box, a tube, a cone, a ring, clay or a label. Tap a thing to choose it, then pull it: up and down lifts it, any other way slides it. Its place, size, turn and colour can also be written. A ring has the width of its band too: the size changes the whole ring, and the band changes its hole.
+
+**Recenter.** It brings everything back to the middle of the picture, at a size where all of it can be seen. Nothing is moved in the space itself. While clay is being sculpted, the axes and the arrows are hidden; Done, or any other change to the space, brings them back.
 
 **Clay.** Press Sculpt, then draw on the clay: Pull, Push, Smooth, Drag, Flatten, Paint. "Same all around" works like a potter's wheel. "Mirror" does the same on the other side.
 
@@ -179,7 +181,7 @@ There is no AI in this. The rules are in `doubt` and `joined`, in `reason.js`. A
 
 Wikipedia pages open inside the app, cut in their parts: tick the ones you want to keep, or all of them. Other websites of your list do not let apps read them, so there is a link to each one. The link opens the website's own page or search. GeeksforGeeks, MathWorld, Bibm@th, HyperPhysics and the websites you add are searched with Google, inside that website only. You can copy text there and paste it, with its address, to keep it too.
 
-Each kept page is a small file in the `evaluate-pages` folder of your private repository. When you change or delete a page, its older file stays in that folder and is no longer used.
+Each kept page is a small file in the `evaluate-pages` folder of your private repository. The shapes of your clay and of your 3D files are there too. When you change or delete one of them, its older file stays in that folder and is no longer used.
 
 ## Key points
 

@@ -13,6 +13,8 @@ function ico(n){const t=(1+Math.sqrt(5))/2,V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0
 const made=new Map;
 function simple(k){if(made.has(k))return made.get(k);const G=T();let f;if(k==='ball')f=ico(4);else if(k==='clay')f=ico(5);else{const g=k==='box'?new G.BoxGeometry(1,1,1,8,8,8):k==='tube'?new G.CylinderGeometry(.5,.5,1,48,8):k==='cone'?new G.ConeGeometry(.5,1,48,14):new G.TorusGeometry(.35,.15,20,64);if(k==='tube'||k==='cone')g.rotateX(Math.PI/2);if(k==='ring')g.scale(1,1,1/.3);f=weld(g)}
   f.c=null;f.parts=[];f.k=k;made.set(k,f);return f}
+// a ring whose hole takes a part of its width: 0 is no hole, 0.9 is a thin band
+function ring(hole=.4){const h=Math.round(Math.max(0,Math.min(.98,hole))*200)/200;if(h===.4)return simple('ring');const k='ring '+h;if(made.has(k))return made.get(k);const G=T(),r=(1-h)/4,g=new G.TorusGeometry((1+h)/4,r,20,64);g.scale(1,1,1/(2*r));const f={...weld(g),c:null,parts:[],k:'ring'};if(made.size>60)for(const x of made.keys())if(x.startsWith('ring ')){made.delete(x);break}made.set(k,f);return f}
 /* ---------- keeping them ---------- */
 const b64=A=>{const B=new Uint8Array(A.buffer,A.byteOffset,A.byteLength);let s='';for(let i=0;i<B.length;i+=32768)s+=String.fromCharCode(...B.subarray(i,i+32768));return btoa(s)},un64=(s,K)=>new K(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
 const pack=f=>{const q=new Int16Array(f.p.length);f.p.forEach((x,i)=>q[i]=Math.round(Math.max(-1,Math.min(1,x*2))*32767));const n=f.p.length/3;return{v:1,p:b64(q),i:f.clay?'clay':b64(n<65536?Uint16Array.from(f.i):f.i),w:n<65536?2:4,...(f.c?{c:b64(f.c)}:{}),parts:f.parts}};
@@ -117,5 +119,5 @@ function touch(c,w){const p=c.p,n=p.length/3,D=w.wheel?q=>{const a=Math.hypot(q[
     else if(w.k==='flat'){const o=out(q),z=w.wheel?0:dot(sub(q,w.mirror&&o!==w.n?[-w.at[0],w.at[1],w.at[2]]:w.at),o);v=w.wheel?mul(-Math.min(1,f*w.f)*(w.n[2]*(q[2]-w.at[2])+(Math.hypot(w.n[0],w.n[1]))*(Math.hypot(q[0],q[1])-Math.hypot(w.at[0],w.at[1]))),o):mul(-Math.min(1,f*w.f)*z,o)}
     else v=mul((w.k==='push'?-1:1)*f*w.f*w.r*.16,out(q));p[i*3]+=v[0];p[i*3+1]+=v[1];p[i*3+2]+=v[2]}return hit.length}
 const clay=()=>{const f=simple('clay');return{p:Float32Array.from(f.p),i:f.i,c:null,parts:[],clay:true}};
-return{KINDS,simple,clay,pack,unpack,fitBox,matrix,part,piece,group,far,farthest,overlap,colourgap,roundness,fit,heat,gap,solid,contact,open,meshes,form,touch,nameOf,geoOf,toLab,move}})();
+return{KINDS,simple,ring,clay,pack,unpack,fitBox,matrix,part,piece,group,far,farthest,overlap,colourgap,roundness,fit,heat,gap,solid,contact,open,meshes,form,touch,nameOf,geoOf,toLab,move}})();
 if(typeof module==='object')module.exports=Shapes;
